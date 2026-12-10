@@ -68,7 +68,9 @@ You can change the limits in [`worker/wrangler.toml`](worker/wrangler.toml) (the
    - `CLOUDFLARE_API_TOKEN`
    - `CLOUDFLARE_ACCOUNT_ID`
 4. **Deploy:** go to **Actions → Deploy AI proxy → Run workflow**. After that it redeploys automatically whenever anything in `worker/` changes.
-5. **Connect the site:** the workflow log shows the Worker's address, like `https://code-swap-ai.yourname.workers.dev`. Put it in `AI_PROXY_URL` near the top of the script in `index.html` and commit.
+5. **Connect the site:** the workflow log shows the Worker's address. Put it in `AI_PROXY_URL` near the top of the script in `index.html` and commit.
+
+Code Swap's proxy is live at `https://code-swap-ai.codeswap.workers.dev`.
 
 Never paste the Gemini key into `index.html` or any file in the repo. If a key ever gets committed, delete it in AI Studio and make a new one.
 

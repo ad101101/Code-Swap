@@ -140,7 +140,7 @@ $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)
 
 const status=t=>$('status').textContent=t;
 /* AI runs on Google Gemini through Code Swap's own proxy (see worker/), which keeps the API key secret and rate-limits visitors. */
-const AI_PROXY_URL='https://code-swap-ai.YOUR-SUBDOMAIN.workers.dev';
+const AI_PROXY_URL='https://code-swap-ai.codeswap.workers.dev';
 async function sample(prompt,{signal,onText}={}){
   if(AI_PROXY_URL.includes('YOUR-SUBDOMAIN'))throw new Error('The AI is not connected yet. The site owner needs to add the proxy address.');
   const res=await fetch(AI_PROXY_URL,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});
