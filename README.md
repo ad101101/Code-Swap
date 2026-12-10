@@ -16,15 +16,49 @@
 
 ---
 
-this is a website where you can convert your code from one programming language to another
+## What is Code Swap?
 
-You can also ask the AI to make your code better, and run Python, JavaScript and HTML results right on the page.
+**Code Swap** is a free website that translates code from one programming language to another using AI. Paste in your code, choose the language you want, and Code Swap rewrites it so it does the same thing in the new language. For example, it can turn a Python program into JavaScript, Java, C++, and more.
 
-## Using the AI
+It's built for students and beginners. You can learn a new language by comparing your own code side by side with its translation, or move a project to the language your class or team uses.
 
-The AI uses your own Anthropic API key:
+Besides converting, you can ask the AI to **make your code better**: add comments, fix bugs, make it faster or easier to read, or anything else you type in.
+
+## Features
+
+- **Convert between languages**: Python, JavaScript, TypeScript, Java, C, C++, C#, Go, Rust, Swift, Kotlin, Ruby, PHP, Lua, Dart, R, full HTML web pages, and any other language you type in
+- **Automatic language detection**: no need to say what language your code is in
+- **Side-by-side view**: your code on the left, the converted code on the right
+- **Improve with AI**: describe what you want changed, or use one-click buttons like *Fix any bugs* and *Add comments*
+- **Explanations**: a short note after each result says what changed
+- **Run it in your browser**: Python, JavaScript and HTML results can run right on the page
+- **Keep going**: send the result back to "Your code" to convert or improve it again
+- **Works on phones**: the layout stacks neatly on small screens
+
+## How to use it
+
+1. Open **[Code Swap](https://ad101101.github.io/Code-Swap/)**.
+2. Paste your code into **Your code**.
+3. Pick the **From** language (or leave it on *Detect automatically*) and the **To** language.
+4. Click **Convert code**. The new code appears on the right as the AI writes it.
+5. Optional: type how you want the code improved in **Ask AI to make it better** and click **Make it better**.
+6. Click **Copy converted code**, or **Run it** for Python, JavaScript or HTML.
+
+## Setting up the AI
+
+The AI runs on Claude and uses your own Anthropic API key:
 
 1. Get a key at https://console.anthropic.com
-2. Open the site, expand **AI setup** in step 1, paste your key, and click **Save key**.
+2. On the site, open **AI setup** in step 1, paste your key, and click **Save key**.
 
-The key stays in your browser and is sent only to Anthropic. AI use is billed to that key.
+Your key is saved only in your browser and is sent only to Anthropic. AI use is billed to that key. Running code works without a key.
+
+## Built with
+
+- HTML, CSS and JavaScript in a single page, hosted on GitHub Pages
+- [Claude](https://www.anthropic.com/claude) by Anthropic for converting and improving code
+- [Pyodide](https://pyodide.org) for running Python in the browser
+
+## Author
+
+Made by **Aditya Srivastava**. Released under the [MIT License](LICENSE).
