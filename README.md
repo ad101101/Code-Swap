@@ -62,6 +62,7 @@ Code Swap page  →  Cloudflare Worker (holds the secret key + rate limits)  →
 - HTML, CSS and JavaScript in a single page, hosted on GitHub Pages
 - [Google Gemini](https://ai.google.dev) for converting and improving code
 - [Cloudflare Workers](https://workers.cloudflare.com) for the AI proxy and rate limiting
+- [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) for private, cookie-free visitor counts
 - [Pyodide](https://pyodide.org) for running Python in the browser
 
 ## Author
