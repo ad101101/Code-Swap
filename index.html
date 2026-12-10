@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code Swap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful workshop for student coders, confident not cute
+   IDEA: a translator's desk — code goes in on one bench in one language, comes out on the other in another
+   PICTURE: the dark output stage holding the converted code, large
+   COLOUR+TYPE: blue field, yellow accent, white benches; Space Grotesk + Inter + JetBrains Mono
+   LAYOUT: two benches side by side above 900px, stacked below */
+:root{color-scheme:light dark;--bg:light-dark(#2f6a9e,#0f2235);--bench:light-dark(#ffffff,#17283a);--ink:light-dark(#10202f,#e8eef5);--soft:light-dark(#5a6b7b,#9db0c2);--line:light-dark(#d6e0ea,#2a4056);--yel:#ffd43b;--blu:#3776ab;--stage:#0a0f18}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Space Grotesk',sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 18px;font-weight:600}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px max(5vw,16px) 8px;color:#fff;display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;max-width:1400px;margin:auto}
+header h1{font-size:clamp(32px,5vw,48px)}
+header h1 span{color:var(--yel)}
+header p{margin:0;max-width:60ch;color:#dbe8f5}
+</style>
+<header>
+  <h1>Code <span>Swap</span></h1>
+  <p>Paste your code, pick the language you want, and AI converts it. Then ask the AI to make it better.</p>
+</header>
+
+<style>
+.wrap{max-width:1400px;margin:auto;padding:16px max(5vw,16px) 40px;display:flex;flex-direction:column;gap:20px}
+.bench{background:var(--bench);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px #0003}
+.bench h2{font-size:20px;display:flex;align-items:center;gap:10px}
+.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--yel);color:#10202f;font-size:15px;flex:none}
+label{font-size:14px;font-weight:600;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:10px;align-items:end}
+.bar>div{display:flex;flex-direction:column;gap:4px}
+@media(max-width:700px){.bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.bar .go{grid-column:1/-1}}
+.swap{background:light-dark(#eaf1f8,#213850);padding:0 12px;font-size:18px}
+select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bench);padding:0 10px;font-size:16px;width:100%}
+.go{background:var(--yel);color:#10202f;font-size:17px}
+.go:hover:not(:disabled){filter:brightness(1.05)}
+.ghost{background:transparent;border:1px solid var(--line)}
+.chip{background:light-dark(#eaf1f8,#213850);color:var(--ink);font-weight:500;font-size:14px;min-height:36px;padding:0 12px;border-radius:999px}
+.chip:hover{background:light-dark(#d8e6f3,#2b4766)}
+.note{font-size:13px;color:var(--soft);margin:0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
+.box{display:flex;flex-direction:column;gap:10px}
+.boxhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.code{width:100%;min-height:440px;border-radius:14px;padding:14px;resize:vertical;font:13px/1.5 'JetBrains Mono',monospace;tab-size:4;white-space:pre;border:1px solid var(--line);background:light-dark(#f6f9fc,#0f1c29)}
+#out{background:var(--stage);color:#dce7f2;border-color:var(--stage)}
+#out::placeholder{color:#7f93a8}
+.tag{font-size:13px;font-weight:600;background:var(--yel);color:#10202f;border-radius:999px;padding:3px 10px}
+.status{font-size:14px;color:var(--soft);min-height:1.5em;margin:0}
+#explain{font-size:15px;margin:0}#explain:empty{display:none}
+.stage{position:relative;height:320px;border-radius:14px;overflow:hidden;background:var(--stage)}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.console{position:absolute;inset:0;margin:0;padding:16px;color:#d7f7c8;font:13px/1.55 'JetBrains Mono',monospace;overflow:auto;white-space:pre-wrap}
+.console .err{color:#ff8a80}.console .sys{color:#7fb3e0}
+#ask{width:100%;min-height:74px;border:1px solid var(--line);border-radius:12px;padding:12px;background:light-dark(#f6f9fc,#0f1c29);resize:vertical;font-size:16px}
+</style>
+<div class="wrap">
+<section class="bench" aria-labelledby="h-conv">
+  <h2 id="h-conv"><span class="num">1</span>Pick your languages</h2>
+  <div class="bar">
+    <div><label for="from">From</label><select id="from"></select></div>
+    <button class="swap" id="swap" aria-label="Swap languages" title="Swap languages">⇄</button>
+    <div><label for="to">To</label><select id="to"></select></div>
+    <button class="go" id="convert">⇄ Convert code</button>
+  </div>
+  <input type="text" id="other" placeholder="Type the language you want" aria-label="Other language" hidden>
+  <details id="keyBox" hidden>
+    <summary style="cursor:pointer;font-weight:600">AI setup: add your Anthropic API key</summary>
+    <div class="row" style="margin-top:8px">
+      <input type="password" id="apiKey" placeholder="sk-ant-..." aria-label="Anthropic API key" style="flex:1 1 260px">
+      <button class="ghost" id="saveKey">Save key</button>
+    </div>
+    <p class="note">Your key is saved only in this browser and sent only to Anthropic. Get one at console.anthropic.com. AI use is billed to that key.</p>
+  </details>
+</section>
+
+<section class="bench">
+  <div class="pair">
+    <div class="box">
+      <div class="boxhead"><h2><span class="num">2</span>Your code</h2><button class="ghost" id="clear">Clear</button></div>
+      <textarea id="src" class="code" spellcheck="false" aria-label="Your code" placeholder="Paste your code here"></textarea>
+    </div>
+    <div class="box">
+      <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
+      <textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea>
+    </div>
+  </div>
+  <p class="status" id="status"></p>
+  <p id="explain"></p>
+  <div class="row">
+    <button class="ghost" id="copy" disabled>Copy converted code</button>
+    <button class="ghost" id="run" disabled hidden>▶ Run it</button>
+    <button class="ghost" id="useIt" disabled title="Move the converted code into “Your code”">← Use as my code</button>
+  </div>
+  <div class="stage" id="stage" hidden></div>
+  <p class="note">Running in the browser works for Python, JavaScript and HTML. You can edit the converted code before running or copying it.</p>
+</section>
+
+<section class="bench" aria-labelledby="h-imp">
+  <h2 id="h-imp"><span class="num">4</span>Ask AI to make it better</h2>
+  <textarea id="ask" aria-label="Improvement request" placeholder="Describe how you want your code improved"></textarea>
+  <div class="row" id="chips"></div>
+  <div class="row">
+    <label for="target">Improve</label>
+    <select id="target" style="width:auto;flex:1 1 220px">
+      <option value="result">The converted code (if there is one)</option>
+      <option value="src">My original code</option>
+    </select>
+  </div>
+  <div class="row"><button class="go" id="improve" style="flex:1 1 200px">✨ Make it better</button><button class="ghost" id="stop" hidden>Stop</button></div>
+  <p class="note" id="aiNote"></p>
+</section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js" defer></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const LANGS=["Python","JavaScript","TypeScript","Java","C","C++","C#","Go","Rust","Swift","Kotlin","Ruby","PHP","Lua","Dart","R","Scratch-style pseudocode","HTML/CSS/JS web page"];
+const RUNNABLE={"Python":"py","JavaScript":"js","HTML/CSS/JS web page":"html"};
+const CHIPS=["Make it faster","Add comments explaining each part","Fix any bugs","Make it easier to read","Add error handling","Make it look better"];
+let last={code:"",lang:""},abort=null,py=null;
+
+$('from').innerHTML='<option value="auto">Detect automatically</option>'+LANGS.map(l=>`<option>${l}</option>`).join('');
+$('to').innerHTML='<option value="" disabled selected>Choose a language…</option>'+LANGS.map(l=>`<option>${l}</option>`).join('')+'<option value="other">Other…</option>';
+$('to').onchange=()=>{$('other').hidden=$('to').value!=='other';if(!$('other').hidden)$('other').focus()};
+$('swap').onclick=()=>{const f=$('from').value,t=$('to').value;if(!t||t==='other'||f==='auto'){status('Pick both a “From” and a “To” language to swap them.');return}$('from').value=t;$('to').value=f};
+$('src').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();e.target.setRangeText('    ',e.target.selectionStart,e.target.selectionEnd,'end')}});
+$('chips').innerHTML=CHIPS.map((c,i)=>`<button class="chip" data-i="${i}">+ ${c}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const a=$('ask'),t=CHIPS[b.dataset.i];a.value=a.value.trim()?a.value.trim().replace(/\.?$/,'. ')+t+'.':t+'.';a.focus()});
+
+const status=t=>$('status').textContent=t;
+const getKey=()=>{try{return localStorage.getItem('cs-key')||''}catch(e){return ''}};
+$('saveKey').onclick=()=>{const k=$('apiKey').value.trim();try{k?localStorage.setItem('cs-key',k):localStorage.removeItem('cs-key')}catch(e){}status(k?'API key saved in this browser.':'API key removed.');$('aiNote').textContent=k?'':'Add your Anthropic API key in step 1 to use the AI.'};
+async function apiSample(prompt,{signal,onText}={}){
+  const key=getKey();if(!key){$('keyBox').open=true;$('apiKey').focus();throw new Error('Add your Anthropic API key in step 1 first.')}
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:16000,stream:true,messages:[{role:'user',content:prompt}]})});
+  if(!res.ok){let m=res.status+'';try{m=(await res.json()).error.message}catch(e){}throw new Error(res.status===401?'That API key was not accepted.':m)}
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
+  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith('data:'))continue;
+      let ev;try{ev=JSON.parse(ln.slice(5))}catch(e){continue}
+      if(ev.type==='content_block_delta'&&ev.delta.text){text+=ev.delta.text;onText&&onText({text,delta:ev.delta.text})}
+      else if(ev.type==='message_delta')stop=ev.delta.stop_reason||'';
+      else if(ev.type==='error')throw new Error(ev.error.message)}}
+  return {text,truncated:stop==='max_tokens'};
+}
+let onClaude=null;
+async function getAI(){
+  if(onClaude===false)return apiSample;
+  for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,100));
+  let s=null;if(window.claude&&window.claude.use){try{s=await window.claude.use('sample')}catch(e){}}
+  if(s){onClaude=true;return s}
+  onClaude=false;$('keyBox').hidden=false;$('apiKey').value=getKey();return apiSample;
+}
+
+/* ---------- output views ---------- */
+const out=$('out');out.addEventListener('input',()=>{last.code=out.value;$('copy').disabled=$('useIt').disabled=!out.value.trim()});
+out.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();e.target.setRangeText('    ',e.target.selectionStart,e.target.selectionEnd,'end')}});
+$('clear').onclick=()=>{$('src').value='';$('src').focus()};
+function setLang(l){$('langTag').textContent=l;$('langTag').hidden=!l;const r=RUNNABLE[l];$('run').hidden=!r;$('run').disabled=!r}
+function clean(t){const m=t.match(/```[^\n]*\n([\s\S]*?)(```|$)/);return(m?m[1]:t).replace(/\s+$/,'')}
+function notes(t){const i=t.lastIndexOf('```');if(i<0||t.indexOf('```')===i)return'';return t.slice(i+3).trim().replace(/^NOTES:\s*/i,'')}
+
+/* ---------- running ---------- */
+function consoleEl(){const pre=document.createElement('pre');pre.className='console';$('stage').hidden=false;$('stage').replaceChildren(pre);return pre}
+function line(pre,t,cls){const s=document.createElement('span');if(cls)s.className=cls;s.textContent=t+'\n';pre.append(s);pre.scrollTop=pre.scrollHeight}
+async function runPy(code){
+  const pre=consoleEl();
+  try{
+    if(!py){line(pre,'Loading Python in your browser…','sys');for(let i=0;i<100&&!window.loadPyodide;i++)await new Promise(r=>setTimeout(r,100));if(!window.loadPyodide)throw new Error('Python could not load.');py=await loadPyodide()}
+    py.setStdout({batched:t=>line(pre,t)});py.setStderr({batched:t=>line(pre,t,'err')});py.setStdin({stdin:()=>null});
+    line(pre,'── running ──','sys');await py.runPythonAsync(code);line(pre,'── finished ──','sys');
+  }catch(e){line(pre,String(e.message||e).split('\n').slice(-6).join('\n'),'err')}
+}
+function runHTML(html){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.title='Preview';f.srcdoc=html;$('stage').hidden=false;$('stage').replaceChildren(f)}
+function runJS(code){
+  const pre=consoleEl();line(pre,'── running ──','sys');
+  const id='r'+Math.random().toString(36).slice(2);
+  const onMsg=e=>{if(!e.data||e.data.id!==id)return;if(e.data.done){line(pre,'── finished ──','sys');removeEventListener('message',onMsg)}else line(pre,e.data.t,e.data.err?'err':'')};
+  addEventListener('message',onMsg);
+  const src=`<script>const send=(t,err)=>parent.postMessage({id:${JSON.stringify(id)},t:String(t),err},'*');const f=a=>a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ');console.log=console.info=(...a)=>send(f(a));console.error=console.warn=(...a)=>send(f(a),1);window.onerror=m=>send(m,1);<\/script><script>try{${code.replace(/<\/script/gi,'<\\/script')}\n}catch(e){send(e,1)}<\/script><script>setTimeout(()=>parent.postMessage({id:${JSON.stringify(id)},done:1},'*'),50)<\/script>`;
+  const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.style.display='none';f.srcdoc=src;pre.after(f);
+}
+$('run').onclick=()=>{const k=RUNNABLE[last.lang];if(k==='py')runPy(last.code);else if(k==='js')runJS(last.code);else if(k==='html')runHTML(last.code)};
+
+/* ---------- AI ---------- */
+async function ask(prompt,lang){
+  const sample=await getAI();
+  if(!sample){status('AI is not available in this view. Open the page on claude.ai while signed in.');return}
+  abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
+  $('stage').hidden=true;out.value='';status('AI is writing…');
+  try{
+    const r=await sample(prompt,{modelTier:'complex',signal:abort.signal,cache:false,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
+    last={code:clean(r.text),lang};out.value=last.code;$('explain').textContent=notes(r.text);setLang(lang);
+    $('copy').disabled=$('useIt').disabled=false;
+    status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!'+(RUNNABLE[lang]?' Press “Run it” to try it.':''));
+  }catch(e){
+    if(e&&e.code==='not_granted')status('AI permission was not given, so nothing was changed.');
+    else if(e&&e.code==='rate_limited')status('Too many requests right now. Wait a minute and try again.');
+    else if(e&&e.name==='AbortError')status('Stopped.');
+    else status('Something went wrong: '+((e&&e.message)||e));
+    if(e&&e.text)out.value=clean(e.text);
+  }finally{$('convert').disabled=$('improve').disabled=false;$('stop').hidden=true;abort=null}
+}
+const FORMAT=`Reply with the full code in ONE fenced code block. After the block, write a line starting "NOTES:" with 1-3 short plain sentences for a student about what you changed or anything that works differently in this language. Nothing before the code block.`;
+$('convert').onclick=()=>{
+  const src=$('src').value.trim();if(!src){status('Paste some code first.');$('src').focus();return}
+  let to=$('to').value;if(to==='other')to=$('other').value.trim();
+  if(!to){status('Choose the language to convert to.');$('to').focus();return}
+  const from=$('from').value==='auto'?'(detect it)':$('from').value;
+  ask(`You are an expert programmer helping a student. Convert this code from ${from} to ${to}.
+Keep exactly the same behaviour and output. Use the normal style and standard library of ${to}. Include everything needed to run it (imports, a main function if the language needs one).${to.startsWith('HTML')?' Make it one complete self-contained HTML document with inline CSS and JS; no external files, no alert/prompt (show things on the page).':''}${to==='JavaScript'?' It will run in a browser sandbox, so print output with console.log and do not use prompt() or Node-only modules.':''}${to==='Python'?' It may run in a browser (Pyodide), so avoid tkinter/pygame unless the original needs them.':''}
+${FORMAT}
+
+CODE:
+${src}`,to);
+};
+$('improve').onclick=()=>{
+  const useResult=$('target').value==='result'&&last.code;
+  const code=useResult?last.code:$('src').value.trim();
+  if(!code){status('Paste some code first.');$('src').focus();return}
+  const lang=useResult?last.lang:($('from').value==='auto'?'':$('from').value);
+  const req=$('ask').value.trim()||'Make it cleaner, clearer and better overall.';
+  ask(`You are an expert programmer helping a student improve their code${lang?` (written in ${lang})`:' (detect the language)'}. Keep it in the same language and keep what it does, unless the request asks for a change.
+REQUEST: ${req}
+${FORMAT}
+
+CODE:
+${code}`,lang||'');
+};
+$('stop').onclick=()=>abort&&abort.abort();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(last.code);status('Code copied.')}catch(e){status('Copy was blocked; select the code and copy it instead.')}};
+$('useIt').onclick=()=>{$('src').value=last.code;if(last.lang&&LANGS.includes(last.lang))$('from').value=last.lang;status('Result moved into “Your code”.');$('src').focus()};
+getAI().then(()=>{if(onClaude===false&&!getKey())$('aiNote').textContent='Add your Anthropic API key in step 1 to use the AI.'});
+}
+</script>
+</body>
+</html>
