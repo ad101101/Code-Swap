@@ -57,7 +57,7 @@ Code Swap page  →  Cloudflare Worker (holds the secret key + rate limits)  →
 - **Rate limits:** each visitor gets **5 AI requests per minute**, and the whole site is capped at **15 per minute**, so the free Gemini quota can't be used up by one person. If someone hits a limit, the site tells them to wait a minute.
 - Code longer than about 30,000 characters is turned away.
 
-You can change the limits in [`worker/wrangler.toml`](worker/wrangler.toml) (the period can only be 10 or 60 seconds).
+You can change the limits in [`worker/wrangler.toml`](worker/wrangler.toml) (the period can only be 10 or 60 seconds). The same file sets `THINKING_LEVEL`, which controls how long Gemini thinks before it starts writing: `minimal` is fastest, `high` is slowest but smartest. It's set to `low` because code conversion is quick work.
 
 ### Setting up the proxy (one time, for the site owner)
 

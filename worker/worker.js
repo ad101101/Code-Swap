@@ -44,17 +44,19 @@ export default {
 
     // ---- Call Gemini and stream the answer straight back ----
     const model = env.GEMINI_MODEL || 'gemini-flash-latest';
-    const upstream = await fetch(
+    // Less "thinking" = the code starts appearing much sooner. Code conversion doesn't need deep reasoning.
+    const callGemini = generationConfig => fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
       {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 24000 },
-        }),
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig }),
       }
     );
+    const base = { maxOutputTokens: 24000 };
+    let upstream = await callGemini({ ...base, thinkingConfig: { thinkingLevel: env.THINKING_LEVEL || 'low' } });
+    // If the chosen model doesn't support that setting, fall back to its defaults.
+    if (upstream.status === 400) upstream = await callGemini(base);
 
     if (!upstream.ok) {
       let msg = `The AI service returned an error (${upstream.status}).`;
