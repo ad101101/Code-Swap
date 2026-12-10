@@ -1,7 +1,22 @@
-# Code-Swap
-this is a website where you can convert your code from one programming language to another
+<h1 align="center">Code Swap</h1>
 
-**Live site:** https://ad101101.github.io/Code-Swap/
+<p align="center">
+  <a href="https://ad101101.github.io/Code-Swap/">
+    <img src="https://img.shields.io/badge/%E2%96%B6%20Open%20Code%20Swap-ffd43b?style=for-the-badge&labelColor=3776ab" alt="Open Code Swap" height="48">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://ad101101.github.io/Code-Swap/">
+    <img src="screenshot.png" alt="Code Swap website: click to open" width="100%">
+  </a>
+</p>
+
+<p align="center"><b>Click the picture or the button to open the website.</b></p>
+
+---
+
+this is a website where you can convert your code from one programming language to another
 
 You can also ask the AI to make your code better, and run Python, JavaScript and HTML results right on the page.
 
