@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://ad101101.github.io/Code-Swap/">
-    <img src="screenshot.png" alt="Code Swap website: click to open" width="100%">
+    <img src="CodeSwap%20screenshot.png" alt="Code Swap website: click to open" width="100%">
   </a>
 </p>
 
