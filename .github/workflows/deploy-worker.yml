@@ -12,10 +12,11 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Deploy Cloudflare Worker
         uses: cloudflare/wrangler-action@v3
         with:
+          wranglerVersion: '4'  # rate-limit settings need Wrangler 4.36 or newer
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: worker

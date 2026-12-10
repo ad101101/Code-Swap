@@ -62,7 +62,7 @@ You can change the limits in [`worker/wrangler.toml`](worker/wrangler.toml) (the
 ### Setting up the proxy (one time, for the site owner)
 
 1. **Gemini key:** create one at [Google AI Studio](https://aistudio.google.com/apikey). Leave billing off on that Google project so a leaked key can't cost money.
-2. **Cloudflare:** sign up for a free account at [cloudflare.com](https://dash.cloudflare.com/sign-up). Copy your **Account ID** (shown on the Workers & Pages page), then create an **API token** with the *Edit Cloudflare Workers* template.
+2. **Cloudflare:** sign up for a free account at [cloudflare.com](https://dash.cloudflare.com/sign-up). Copy your **Account ID** (shown on the Workers & Pages page), then create an **API token** with the *Edit Cloudflare Workers* template. Also open **Workers & Pages** once and pick your free `workers.dev` subdomain (the deploy fails until you have one).
 3. **GitHub secrets:** in this repo go to **Settings → Secrets and variables → Actions → New repository secret** and add:
    - `GEMINI_API_KEY`
    - `CLOUDFLARE_API_TOKEN`
