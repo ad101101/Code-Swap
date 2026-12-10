@@ -44,19 +44,41 @@ Besides converting, you can ask the AI to **make your code better**: add comment
 5. Optional: type how you want the code improved in **Ask AI to make it better** and click **Make it better**.
 6. Click **Copy converted code**, or **Run it** for Python, JavaScript or HTML.
 
-## Setting up the AI
+## How the AI works
 
-The AI runs on Claude and uses your own Anthropic API key:
+Visitors don't need an API key. The AI runs on **Google Gemini** through a small proxy (a Cloudflare Worker, in the [`worker/`](worker) folder):
 
-1. Get a key at https://console.anthropic.com
-2. On the site, open **AI setup** in step 1, paste your key, and click **Save key**.
+```
+Code Swap page  →  Cloudflare Worker (holds the secret key + rate limits)  →  Gemini
+```
 
-Your key is saved only in your browser and is sent only to Anthropic. AI use is billed to that key. Running code works without a key.
+- The Gemini API key lives only as a secret on Cloudflare, never in the website's code.
+- The proxy only answers requests coming from the Code Swap website.
+- **Rate limits:** each visitor gets **5 AI requests per minute**, and the whole site is capped at **15 per minute**, so the free Gemini quota can't be used up by one person. If someone hits a limit, the site tells them to wait a minute.
+- Code longer than about 30,000 characters is turned away.
+
+You can change the limits in [`worker/wrangler.toml`](worker/wrangler.toml) (the period can only be 10 or 60 seconds).
+
+### Setting up the proxy (one time, for the site owner)
+
+1. **Gemini key:** create one at [Google AI Studio](https://aistudio.google.com/apikey). Leave billing off on that Google project so a leaked key can't cost money.
+2. **Cloudflare:** sign up for a free account at [cloudflare.com](https://dash.cloudflare.com/sign-up). Copy your **Account ID** (shown on the Workers & Pages page), then create an **API token** with the *Edit Cloudflare Workers* template.
+3. **GitHub secrets:** in this repo go to **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `GEMINI_API_KEY`
+   - `CLOUDFLARE_API_TOKEN`
+   - `CLOUDFLARE_ACCOUNT_ID`
+4. **Deploy:** go to **Actions → Deploy AI proxy → Run workflow**. After that it redeploys automatically whenever anything in `worker/` changes.
+5. **Connect the site:** the workflow log shows the Worker's address, like `https://code-swap-ai.yourname.workers.dev`. Put it in `AI_PROXY_URL` near the top of the script in `index.html` and commit.
+
+Never paste the Gemini key into `index.html` or any file in the repo. If a key ever gets committed, delete it in AI Studio and make a new one.
+
+Running code in the browser works without the AI.
 
 ## Built with
 
 - HTML, CSS and JavaScript in a single page, hosted on GitHub Pages
-- [Claude](https://www.anthropic.com/claude) by Anthropic for converting and improving code
+- [Google Gemini](https://ai.google.dev) for converting and improving code
+- [Cloudflare Workers](https://workers.cloudflare.com) for the AI proxy and rate limiting
 - [Pyodide](https://pyodide.org) for running Python in the browser
 
 ## Author

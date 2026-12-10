@@ -81,14 +81,6 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
     <button class="go" id="convert">⇄ Convert code</button>
   </div>
   <input type="text" id="other" placeholder="Type the language you want" aria-label="Other language" hidden>
-  <details id="keyBox" hidden>
-    <summary style="cursor:pointer;font-weight:600">AI setup: add your Anthropic API key</summary>
-    <div class="row" style="margin-top:8px">
-      <input type="password" id="apiKey" placeholder="sk-ant-..." aria-label="Anthropic API key" style="flex:1 1 260px">
-      <button class="ghost" id="saveKey">Save key</button>
-    </div>
-    <p class="note">Your key is saved only in this browser and sent only to Anthropic. Get one at console.anthropic.com. AI use is billed to that key.</p>
-  </details>
 </section>
 
 <section class="bench">
@@ -147,29 +139,23 @@ $('chips').innerHTML=CHIPS.map((c,i)=>`<button class="chip" data-i="${i}">+ ${c}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const a=$('ask'),t=CHIPS[b.dataset.i];a.value=a.value.trim()?a.value.trim().replace(/\.?$/,'. ')+t+'.':t+'.';a.focus()});
 
 const status=t=>$('status').textContent=t;
-const getKey=()=>{try{return localStorage.getItem('cs-key')||''}catch(e){return ''}};
-$('saveKey').onclick=()=>{const k=$('apiKey').value.trim();try{k?localStorage.setItem('cs-key',k):localStorage.removeItem('cs-key')}catch(e){}status(k?'API key saved in this browser.':'API key removed.');$('aiNote').textContent=k?'':'Add your Anthropic API key in step 1 to use the AI.'};
-async function apiSample(prompt,{signal,onText}={}){
-  const key=getKey();if(!key){$('keyBox').open=true;$('apiKey').focus();throw new Error('Add your Anthropic API key in step 1 first.')}
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:16000,stream:true,messages:[{role:'user',content:prompt}]})});
-  if(!res.ok){let m=res.status+'';try{m=(await res.json()).error.message}catch(e){}throw new Error(res.status===401?'That API key was not accepted.':m)}
+/* AI runs on Google Gemini through Code Swap's own proxy (see worker/), which keeps the API key secret and rate-limits visitors. */
+const AI_PROXY_URL='https://code-swap-ai.YOUR-SUBDOMAIN.workers.dev';
+async function sample(prompt,{signal,onText}={}){
+  if(AI_PROXY_URL.includes('YOUR-SUBDOMAIN'))throw new Error('The AI is not connected yet. The site owner needs to add the proxy address.');
+  const res=await fetch(AI_PROXY_URL,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});
+  if(!res.ok){let m='The AI service had a problem ('+res.status+').';try{m=(await res.json()).error||m}catch(e){}const err=new Error(m);if(res.status===429)err.code='rate_limited';throw err}
   const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
     while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith('data:'))continue;
       let ev;try{ev=JSON.parse(ln.slice(5))}catch(e){continue}
-      if(ev.type==='content_block_delta'&&ev.delta.text){text+=ev.delta.text;onText&&onText({text,delta:ev.delta.text})}
-      else if(ev.type==='message_delta')stop=ev.delta.stop_reason||'';
-      else if(ev.type==='error')throw new Error(ev.error.message)}}
-  return {text,truncated:stop==='max_tokens'};
-}
-let onClaude=null;
-async function getAI(){
-  if(onClaude===false)return apiSample;
-  for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,100));
-  let s=null;if(window.claude&&window.claude.use){try{s=await window.claude.use('sample')}catch(e){}}
-  if(s){onClaude=true;return s}
-  onClaude=false;$('keyBox').hidden=false;$('apiKey').value=getKey();return apiSample;
+      if(ev.error)throw new Error(ev.error.message||'The AI service had a problem.');
+      const c=ev.candidates&&ev.candidates[0];if(!c)continue;
+      const parts=(c.content&&c.content.parts)||[];
+      for(const p of parts){if(p.text&&!p.thought){text+=p.text;onText&&onText({text,delta:p.text})}}
+      if(c.finishReason)stop=c.finishReason}}
+  if(!text&&stop&&stop!=='STOP')throw new Error(stop==='SAFETY'?'The AI would not answer that request.':'The AI stopped without answering ('+stop+').');
+  return {text,truncated:stop==='MAX_TOKENS'};
 }
 
 /* ---------- output views ---------- */
@@ -204,18 +190,15 @@ $('run').onclick=()=>{const k=RUNNABLE[last.lang];if(k==='py')runPy(last.code);e
 
 /* ---------- AI ---------- */
 async function ask(prompt,lang){
-  const sample=await getAI();
-  if(!sample){status('AI is not available in this view. Open the page on claude.ai while signed in.');return}
   abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
   $('stage').hidden=true;out.value='';status('AI is writing…');
   try{
-    const r=await sample(prompt,{modelTier:'complex',signal:abort.signal,cache:false,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
+    const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
     last={code:clean(r.text),lang};out.value=last.code;$('explain').textContent=notes(r.text);setLang(lang);
     $('copy').disabled=$('useIt').disabled=false;
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!'+(RUNNABLE[lang]?' Press “Run it” to try it.':''));
   }catch(e){
-    if(e&&e.code==='not_granted')status('AI permission was not given, so nothing was changed.');
-    else if(e&&e.code==='rate_limited')status('Too many requests right now. Wait a minute and try again.');
+    if(e&&e.code==='rate_limited')status(e.message||'Too many requests right now. Wait a minute and try again.');
     else if(e&&e.name==='AbortError')status('Stopped.');
     else status('Something went wrong: '+((e&&e.message)||e));
     if(e&&e.text)out.value=clean(e.text);
@@ -250,7 +233,6 @@ ${code}`,lang||'');
 $('stop').onclick=()=>abort&&abort.abort();
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(last.code);status('Code copied.')}catch(e){status('Copy was blocked; select the code and copy it instead.')}};
 $('useIt').onclick=()=>{$('src').value=last.code;if(last.lang&&LANGS.includes(last.lang))$('from').value=last.lang;status('Result moved into “Your code”.');$('src').focus()};
-getAI().then(()=>{if(onClaude===false&&!getKey())$('aiNote').textContent='Add your Anthropic API key in step 1 to use the AI.'});
 }
 </script>
 </body>
