@@ -78,6 +78,10 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 @media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
 .box{display:flex;flex-direction:column;gap:10px}
+.filebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.filebar button{min-height:34px;padding:0 12px;font-size:14px}
+.hl-wrap.dropping{outline:3px dashed var(--yel);outline-offset:3px}
+.hl-wrap.dropping::after{content:'Drop your file here';position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;background:rgba(15,34,53,.72);color:#fff;font-weight:700;font-size:18px;pointer-events:none}
 .boxhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .code{width:100%;min-height:440px;border-radius:14px;padding:14px;resize:vertical;font:13px/1.5 'JetBrains Mono',monospace;tab-size:4;white-space:pre;border:1px solid var(--line);background:light-dark(#f6f9fc,#0f1c29)}
 #out{background:var(--stage);color:#dce7f2;border-color:var(--stage)}
@@ -141,10 +145,12 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
     <div class="box">
       <div class="boxhead"><h2><span class="num">2</span>Your code</h2><button class="ghost" id="clear">Clear</button></div>
       <div class="hl-wrap"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="src" class="code" spellcheck="false" aria-label="Your code" placeholder="Paste your code here"></textarea></div>
+      <div class="filebar"><button class="ghost" id="importBtn" type="button">📂 Import file</button><span>or drag a file onto the box</span><input type="file" id="importFile" hidden></div>
     </div>
     <div class="box">
       <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
       <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea></div>
+      <div class="filebar"><button class="ghost" id="exportBtn" type="button" disabled>💾 Export file</button><span id="exportName"></span></div>
     </div>
   </div>
   <p class="status" id="status"></p>
@@ -220,9 +226,46 @@ async function sample(prompt,{signal,onText}={}){
 }
 
 /* ---------- output views ---------- */
-const out=$('out');out.addEventListener('input',()=>{last.code=out.value;$('copy').disabled=$('useIt').disabled=!out.value.trim()});
+const out=$('out');out.addEventListener('input',()=>{last.code=out.value;$('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=!out.value.trim();showExportName()});
 out.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();e.target.setRangeText('    ',e.target.selectionStart,e.target.selectionEnd,'end')}});
-$('clear').onclick=()=>{$('src').value='';$('src').focus()};
+$('clear').onclick=()=>{$('src').value='';importedName='';$('src').focus()};
+/* ---------- import / export files ---------- */
+const EXT={"Python":"py","JavaScript":"js","TypeScript":"ts","Java":"java","C":"c","C++":"cpp","C#":"cs","Go":"go","Rust":"rs","Swift":"swift","Kotlin":"kt","Ruby":"rb","PHP":"php","Lua":"lua","Dart":"dart","R":"r","Scratch-style pseudocode":"txt","HTML/CSS/JS web page":"html"};
+const FROM_EXT={py:"Python",pyw:"Python",js:"JavaScript",mjs:"JavaScript",cjs:"JavaScript",jsx:"JavaScript",ts:"TypeScript",tsx:"TypeScript",java:"Java",c:"C",h:"C",cpp:"C++",cc:"C++",cxx:"C++",hpp:"C++",cs:"C#",go:"Go",rs:"Rust",swift:"Swift",kt:"Kotlin",kts:"Kotlin",rb:"Ruby",php:"PHP",lua:"Lua",dart:"Dart",r:"R",html:"HTML/CSS/JS web page",htm:"HTML/CSS/JS web page"};
+let importedName='';
+function exportName(){
+  const code=last.code||out.value,ext=EXT[last.lang]||'txt';
+  if(ext==='java'){const m=code.match(/public\s+(?:final\s+|abstract\s+)?class\s+([A-Za-z_]\w*)/);if(m)return m[1]+'.java'} // Java needs the file named after its public class
+  return (importedName||'code-swap')+'.'+ext;
+}
+function showExportName(){$('exportName').textContent=(last.code||out.value).trim()?'Saves as '+exportName():''}
+$('exportBtn').onclick=()=>{
+  const code=out.value;if(!code.trim())return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain;charset=utf-8'}));
+  a.download=exportName();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  status('Saved '+a.download+' to your downloads.');
+};
+async function importFile(file){
+  if(!file)return;
+  if(file.size>500000){status('That file is too big. Pick one under 500 KB.');return}
+  const text=await file.text();
+  if(/\u0000/.test(text.slice(0,4000))){status('That doesn\'t look like a code file. Pick a text file like .py or .js.');return}
+  $('src').value=text;
+  const dot=file.name.lastIndexOf('.'),ext=dot>0?file.name.slice(dot+1).toLowerCase():'';
+  importedName=(dot>0?file.name.slice(0,dot):file.name).replace(/[^\w.-]+/g,'-')||'code-swap';
+  if(FROM_EXT[ext])$('from').value=FROM_EXT[ext];
+  schedule($('src'));showExportName();
+  status('Imported '+file.name+(FROM_EXT[ext]?' as '+FROM_EXT[ext]:'')+'.');
+}
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=e=>{importFile(e.target.files[0]);e.target.value=''};
+{const wrap=$('src').parentElement;let depth=0;
+ const hasFile=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+ wrap.addEventListener('dragenter',e=>{if(!hasFile(e))return;e.preventDefault();depth++;wrap.classList.add('dropping')});
+ wrap.addEventListener('dragover',e=>{if(hasFile(e))e.preventDefault()});
+ wrap.addEventListener('dragleave',()=>{if(--depth<=0){depth=0;wrap.classList.remove('dropping')}});
+ wrap.addEventListener('drop',e=>{if(!hasFile(e))return;e.preventDefault();depth=0;wrap.classList.remove('dropping');importFile(e.dataTransfer.files[0])});}
+
 /* ---------- syntax highlighting ---------- */
 const HL={"Python":"python","JavaScript":"javascript","TypeScript":"typescript","Java":"java","C":"c","C++":"cpp","C#":"csharp","Go":"go","Rust":"rust","Swift":"swift","Kotlin":"kotlin","Ruby":"ruby","PHP":"php","Lua":"lua","Dart":"dart","R":"r","HTML/CSS/JS web page":"xml"};
 let outLang='';const pending=new Set();
@@ -297,7 +340,7 @@ async function ask(prompt,lang,src){
   try{
     const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
     last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);
-    $('copy').disabled=$('useIt').disabled=false;
+    $('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=false;showExportName();
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!'+(RUNNABLE[lang]?' Press “Run it” to try it.':''));
   }catch(e){
     if(e&&e.code==='rate_limited')status(e.message||'Too many requests right now. Wait a minute and try again.');
