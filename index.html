@@ -79,6 +79,15 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
 @media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
 .box{display:flex;flex-direction:column;gap:10px}
 [hidden]{display:none !important}
+/* "AI is writing…" inside the converted code box */
+.aiwriting{position:absolute;z-index:2;left:15px;top:15px;display:flex;align-items:center;gap:8px;color:#9fd3ff;font:600 14px/1.5 'JetBrains Mono',monospace;pointer-events:none}
+.aiwriting .spark{animation:aiw-pulse 1.2s ease-in-out infinite}
+.aiwriting .dots::after{content:'';display:inline-block;width:1.5em;text-align:left;animation:aiw-dots 1.2s steps(4) infinite}
+.aiwriting.streaming{left:auto;top:auto;right:12px;bottom:12px;padding:4px 10px;border-radius:999px;background:rgba(15,34,53,.85);border:1px solid #2a4a6a;font-size:12px}
+@keyframes aiw-dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+@keyframes aiw-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.aiwriting .spark,.aiwriting .dots::after{animation:none}.aiwriting .dots::after{content:'…'}}
+.hl-wrap.thinking>#out::placeholder{color:transparent}
 /* "You missed this step" outline */
 .needs{outline:3px solid #2bb673 !important;outline-offset:3px;border-radius:14px;animation:needs 1s ease-in-out 3}
 select.needs,input.needs{border-radius:10px}
@@ -168,7 +177,7 @@ select.needs,input.needs{border-radius:10px}
     </div>
     <div class="box">
       <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
-      <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea></div>
+      <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea><div class="aiwriting" id="aiWriting" hidden aria-hidden="true"><span class="spark">✨</span><span><span id="aiwText">AI is writing</span><span class="dots"></span></span></div></div>
       <div class="filebar"><button class="ghost" id="exportBtn" type="button" disabled>💾 Export file</button><span id="exportName"></span></div>
       <div class="runask" id="runAsk" hidden><p>▶ Want to see how your code runs?</p><button class="go" id="run" type="button">Run it</button></div>
     </div>
@@ -390,9 +399,10 @@ $('runMine').onclick=()=>{
 let whyReady=false;
 async function ask(prompt,lang,src,isConv){
   abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
-  $('runAsk').hidden=true;outLang=lang;out.value='';status('AI is writing…');$('whyAsk').hidden=true;whyReady=false;$('why').hidden=true;$('why').replaceChildren();
+  $('runAsk').hidden=true;outLang=lang;out.value='';status('AI is writing…');
+  const aiw=$('aiWriting');aiw.hidden=false;aiw.classList.remove('streaming');out.parentElement.classList.add('thinking');$('whyAsk').hidden=true;whyReady=false;$('why').hidden=true;$('why').replaceChildren();
   try{
-    const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
+    const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{if(!aiw.classList.contains('streaming')&&clean(text).trim())aiw.classList.add('streaming');out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
     last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);$('runAsk').hidden=!(isConv&&RUNNABLE[lang]&&last.code.trim());
     $('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=false;showExportName();
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!');
@@ -401,7 +411,7 @@ async function ask(prompt,lang,src,isConv){
     else if(e&&e.name==='AbortError')status('Stopped.');
     else status('Something went wrong: '+((e&&e.message)||e));
     if(e&&e.text)out.value=clean(e.text);
-  }finally{$('convert').disabled=$('improve').disabled=false;$('stop').hidden=true;abort=null}
+  }finally{$('convert').disabled=$('improve').disabled=false;$('stop').hidden=true;abort=null;aiw.hidden=true;aiw.classList.remove('streaming');out.parentElement.classList.remove('thinking')}
 }
 const FORMAT=`Reply with the full code in ONE fenced code block. After the block, write a line starting "NOTES:" with 1-3 short plain sentences for a student about what you changed or anything that works differently in this language. Nothing before the code block.`;
 // Outline every box the user still needs to fill in, until they fill it in.
