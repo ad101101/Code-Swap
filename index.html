@@ -145,11 +145,6 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
     <div class="box">
       <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
       <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea></div>
-      <div class="whyask" id="whyAsk" hidden>
-        <p>💡 Want to see why each line of the converted code is there?</p>
-        <button class="go" id="whyBtn">Explain each line</button>
-        <button class="no" id="whyNo">No thanks</button>
-      </div>
     </div>
   </div>
   <p class="status" id="status"></p>
@@ -160,6 +155,11 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
     <button class="ghost" id="useIt" disabled title="Move the converted code into “Your code”">← Use as my code</button>
   </div>
   <div class="stage" id="stage" hidden></div>
+  <div class="whyask" id="whyAsk" hidden>
+    <p>💡 Want to see why each line of the converted code is there?</p>
+    <button class="go" id="whyBtn">Explain each line</button>
+    <button class="no" id="whyNo">No thanks</button>
+  </div>
   <ol class="why" id="why" hidden aria-label="Line-by-line explanation"></ol>
   <p class="note">Running in the browser works for Python, JavaScript and HTML. You can edit the converted code before running or copying it.</p>
 </section>
@@ -276,12 +276,13 @@ function runJS(code){
 $('run').onclick=()=>{const k=RUNNABLE[last.lang];if(k==='py')runPy(last.code);else if(k==='js')runJS(last.code);else if(k==='html')runHTML(last.code)};
 
 /* ---------- AI ---------- */
+let whyReady=false;
 async function ask(prompt,lang,src){
   abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
-  $('stage').hidden=true;outLang=lang;out.value='';status('AI is writing…');$('whyAsk').hidden=true;$('why').hidden=true;$('why').replaceChildren();
+  $('stage').hidden=true;outLang=lang;out.value='';status('AI is writing…');$('whyAsk').hidden=true;whyReady=false;$('why').hidden=true;$('why').replaceChildren();
   try{
     const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
-    last={code:clean(r.text),lang,src:src||''};out.value=last.code;if(last.code.trim()){$('whyAsk').hidden=false;$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line'}$('explain').textContent=notes(r.text);setLang(lang);
+    last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);
     $('copy').disabled=$('useIt').disabled=false;
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!'+(RUNNABLE[lang]?' Press “Run it” to try it.':''));
   }catch(e){
@@ -320,7 +321,10 @@ ${code}`,lang||'',code);
 $('stop').onclick=()=>abort&&abort.abort();
 
 /* ---------- explain each line ---------- */
-$('whyNo').onclick=()=>{$('whyAsk').hidden=true};
+$('whyNo').onclick=()=>{$('whyAsk').hidden=true;whyReady=false};
+// The offer only appears once the user clicks into the converted code.
+const offerWhy=()=>{if(whyReady&&last.code.trim()&&!abort){$('whyAsk').hidden=false;whyReady=false}};
+out.addEventListener('click',offerWhy);out.addEventListener('focus',offerWhy);
 function hlSnippet(code,lang){const l=HL[lang];try{if(window.hljs&&l&&hljs.getLanguage(l))return hljs.highlight(code,{language:l,ignoreIllegals:true}).value}catch(e){}return esc(code)}
 function addWhy(item){
   const li=document.createElement('li');
