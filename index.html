@@ -399,10 +399,10 @@ $('runMine').onclick=()=>{
 let whyReady=false;
 async function ask(prompt,lang,src,isConv){
   abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
-  $('runAsk').hidden=true;outLang=lang;out.value='';status('AI is writing…');
+  $('runAsk').hidden=true;outLang=lang;out.value='';status('');
   const aiw=$('aiWriting');aiw.hidden=false;aiw.classList.remove('streaming');out.parentElement.classList.add('thinking');$('whyAsk').hidden=true;whyReady=false;$('why').hidden=true;$('why').replaceChildren();
   try{
-    const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{if(!aiw.classList.contains('streaming')&&clean(text).trim())aiw.classList.add('streaming');out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
+    const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{if(!aiw.classList.contains('streaming')&&clean(text).trim())aiw.classList.add('streaming');out.value=clean(text);out.scrollTop=out.scrollHeight}});
     last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);$('runAsk').hidden=!(isConv&&RUNNABLE[lang]&&last.code.trim());
     $('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=false;showExportName();
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!');
