@@ -36,7 +36,7 @@ Besides converting, you can ask the AI to **make your code better**: add comment
 - **Light and dark mode**: pick Auto (matches your device), Light or Dark at the top of the page; your choice is remembered
 - **Improve with AI**: describe what you want changed, or use one-click buttons like *Fix any bugs* and *Add comments*
 - **Explanations**: a short note after each result says what changed
-- **Run it in your browser**: Python, JavaScript and HTML results can run right on the page
+- **Run it in your browser**: press *▶ Run my code* under your code, or *Run it* when Code Swap asks "Want to see how your code runs?" after a conversion. The output opens in a pop-up window you can close. Works for Python, JavaScript and HTML
 - **Keep going**: send the result back to "Your code" to convert or improve it again
 - **Works on phones**: the layout stacks neatly on small screens
 
@@ -47,7 +47,7 @@ Besides converting, you can ask the AI to **make your code better**: add comment
 3. Pick the **From** language (or leave it on *Detect automatically*) and the **To** language.
 4. Click **Convert code**. The new code appears on the right as the AI writes it.
 5. Optional: type how you want the code improved in **Ask AI to make it better** and click **Make it better**.
-6. Click **Copy converted code**, or **Run it** for Python, JavaScript or HTML.
+6. Click **Copy converted code**, or **Run it** to see Python, JavaScript or HTML code run in a pop-up window.
 
 ## How the AI works
 

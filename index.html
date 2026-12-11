@@ -107,7 +107,20 @@ select.needs,input.needs{border-radius:10px}
 .why .txt{margin:0;font-size:15px}
 .why pre .hljs-keyword,.why pre .hljs-literal{color:var(--k)}.why pre .hljs-string{color:var(--s)}.why pre .hljs-comment{color:var(--c)}.why pre .hljs-number{color:var(--n)}
 .why pre .hljs-title{color:var(--f)}.why pre .hljs-type,.why pre .hljs-built_in{color:var(--t)}.why pre .hljs-attr,.why pre .hljs-variable,.why pre .hljs-name{color:var(--a)}.why pre .hljs-meta{color:var(--m)}
-.stage{position:relative;height:320px;border-radius:14px;overflow:hidden;background:var(--stage)}
+.stage{position:relative;height:min(60vh,520px);border-radius:14px;overflow:hidden;background:var(--stage)}
+/* run window */
+#runWin{width:min(900px,94vw);max-height:92vh;padding:0;border:0;border-radius:18px;background:var(--bench);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+#runWin::backdrop{background:rgba(8,18,30,.6)}
+#runWin .rw-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+#runWin h2{margin:0;font-size:20px;flex:1}
+#runWin .rw-body{padding:16px 18px}
+#runWin .rw-foot{display:flex;gap:10px;justify-content:flex-end;padding:0 18px 16px}
+#runWin .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;font-size:22px;line-height:1}
+#runWin .x:hover{background:light-dark(#eaf1f8,#213850)}
+#runWin .x:focus-visible{outline:2px solid var(--yel)}
+.stage .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#dce7f2;font-size:16px}
+.runask{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border:1px dashed var(--line);border-radius:14px;background:light-dark(#eefaf3,#16301f)}
+.runask p{margin:0;flex:1 1 200px;font-weight:600}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .console{position:absolute;inset:0;margin:0;padding:16px;color:#d7f7c8;font:13px/1.55 'JetBrains Mono',monospace;overflow:auto;white-space:pre-wrap}
 .console .err{color:#ff8a80}.console .sys{color:#7fb3e0}
@@ -151,22 +164,21 @@ select.needs,input.needs{border-radius:10px}
     <div class="box">
       <div class="boxhead"><h2><span class="num">2</span>Your code</h2><button class="ghost" id="clear">Clear</button></div>
       <div class="hl-wrap"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="src" class="code" spellcheck="false" aria-label="Your code" placeholder="Paste your code here"></textarea></div>
-      <div class="filebar"><button class="ghost" id="importBtn" type="button">📂 Import file</button><span>or drag a file onto the box</span><input type="file" id="importFile" hidden></div>
+      <div class="filebar"><button class="ghost" id="importBtn" type="button">📂 Import file</button><span>or drag a file onto the box</span><input type="file" id="importFile" hidden><button class="ghost" id="runMine" type="button" style="margin-left:auto">▶ Run my code</button></div>
     </div>
     <div class="box">
       <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
       <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea></div>
       <div class="filebar"><button class="ghost" id="exportBtn" type="button" disabled>💾 Export file</button><span id="exportName"></span></div>
+      <div class="runask" id="runAsk" hidden><p>▶ Want to see how your code runs?</p><button class="go" id="run" type="button">Run it</button></div>
     </div>
   </div>
   <p class="status" id="status"></p>
   <p id="explain"></p>
   <div class="row">
     <button class="ghost" id="copy" disabled>Copy converted code</button>
-    <button class="ghost" id="run" disabled hidden>▶ Run it</button>
     <button class="ghost" id="useIt" disabled title="Move the converted code into “Your code”">← Use as my code</button>
   </div>
-  <div class="stage" id="stage" hidden></div>
   <div class="whyask" id="whyAsk" hidden>
     <p>💡 Want to see why each line of the converted code is there?</p>
     <button class="go" id="whyBtn">Explain each line</button>
@@ -192,6 +204,11 @@ select.needs,input.needs{border-radius:10px}
 </section>
 </div>
 
+<dialog id="runWin" aria-labelledby="rwTitle">
+  <div class="rw-head"><h2 id="rwTitle">Running your code</h2><button class="x" id="rwClose" type="button" aria-label="Close">✕</button></div>
+  <div class="rw-body"><div class="stage" id="stage"></div><p class="note" id="rwNote" style="margin:10px 0 0"></p></div>
+  <div class="rw-foot"><button class="ghost" id="rwAgain" type="button">↻ Run again</button><button class="go" id="rwDone" type="button">Close</button></div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js" integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/languages/dart.min.js" integrity="sha384-m692RDTeyWok7r6KORdic5N2fD4sqVvyPrwZsS1U6CKcx7d3Kw88TvlMnSVPIFba" crossorigin="anonymous" defer></script>
@@ -298,12 +315,12 @@ function schedule(ta){if(pending.has(ta))return;pending.add(ta);requestAnimation
 $('from').addEventListener('change',()=>schedule($('src')));
 addEventListener('load',()=>{schedule($('src'));schedule(out)});
 
-function setLang(l){outLang=l;$('langTag').textContent=l;$('langTag').hidden=!l;const r=RUNNABLE[l];$('run').hidden=!r;$('run').disabled=!r}
+function setLang(l){outLang=l;$('langTag').textContent=l;$('langTag').hidden=!l;}
 function clean(t){const m=t.match(/```[^\n]*\n([\s\S]*?)(```|$)/);return(m?m[1]:t).replace(/\s+$/,'')}
 function notes(t){const i=t.lastIndexOf('```');if(i<0||t.indexOf('```')===i)return'';return t.slice(i+3).trim().replace(/^NOTES:\s*/i,'')}
 
 /* ---------- running ---------- */
-function consoleEl(){const pre=document.createElement('pre');pre.className='console';$('stage').hidden=false;$('stage').replaceChildren(pre);return pre}
+function consoleEl(){const pre=document.createElement('pre');pre.className='console';$('stage').replaceChildren(pre);return pre}
 function line(pre,t,cls){const s=document.createElement('span');if(cls)s.className=cls;s.textContent=t+'\n';pre.append(s);pre.scrollTop=pre.scrollHeight}
 async function runPy(code){
   const pre=consoleEl();
@@ -313,7 +330,7 @@ async function runPy(code){
     line(pre,'── running ──','sys');await py.runPythonAsync(code);line(pre,'── finished ──','sys');
   }catch(e){line(pre,String(e.message||e).split('\n').slice(-6).join('\n'),'err')}
 }
-function runHTML(html){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.title='Preview';f.srcdoc=html;$('stage').hidden=false;$('stage').replaceChildren(f)}
+function runHTML(html){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.title='Preview';f.srcdoc=html;$('stage').replaceChildren(f)}
 // The runner page is fixed text. The user's code is sent to it afterwards as a message,
 // so it is never pasted into HTML. It runs inside a sandboxed frame with no access to this page.
 const JS_RUNNER=`<script>
@@ -336,18 +353,49 @@ function runJS(code){
   f.onload=()=>f.contentWindow.postMessage({id,code},'*');
   f.srcdoc=JS_RUNNER;pre.after(f);
 }
-$('run').onclick=()=>{const k=RUNNABLE[last.lang];if(k==='py')runPy(last.code);else if(k==='js')runJS(last.code);else if(k==='html')runHTML(last.code)};
+/* ---------- run window ---------- */
+let runJob=null;
+function guessRunLang(code){ // for "Detect automatically": only the languages we can run matter
+  if(/^\s*<(!doctype|html|head|body|div|p|h1|script|style)\b/i.test(code))return 'HTML/CSS/JS web page';
+  try{if(window.hljs){const r=hljs.highlightAuto(code,['python','javascript']).language;if(r==='python')return 'Python';if(r==='javascript')return 'JavaScript'}}catch(e){}
+  return '';
+}
+function startRun(){
+  const {code,lang}=runJob,k=RUNNABLE[lang];
+  $('rwAgain').hidden=!k;
+  if(k==='py')runPy(code);else if(k==='js')runJS(code);else if(k==='html')runHTML(code);
+  else{const m=document.createElement('div');m.className='msg';
+    m.textContent=lang?`Code Swap can't run ${lang} in the browser yet. It can run Python, JavaScript and HTML. Convert your code to one of those to see it run.`:"Code Swap couldn't tell which language this is. Pick it in “From” (Python, JavaScript or HTML can run here).";
+    $('stage').replaceChildren(m)}
+}
+function openRun(code,lang,whose){
+  runJob={code,lang};
+  $('rwTitle').textContent='▶ Running '+whose+(lang?' ('+lang.replace('HTML/CSS/JS web page','web page')+')':'');
+  $('rwNote').textContent=RUNNABLE[lang]==='html'?'This is a live preview of your web page.':RUNNABLE[lang]?'Output from print / console.log shows up here. Programs that ask for typed input can\'t get it here.':'';
+  if(!$('runWin').open)$('runWin').showModal();
+  startRun();
+}
+function closeRun(){$('runWin').close()}
+$('runWin').addEventListener('close',()=>{$('stage').replaceChildren();runJob=null}); // stops previews/timers
+$('rwClose').onclick=closeRun;$('rwDone').onclick=closeRun;
+$('runWin').addEventListener('click',e=>{if(e.target===$('runWin'))closeRun()}); // click outside the window
+$('rwAgain').onclick=()=>runJob&&startRun();
+$('run').onclick=()=>{const code=out.value;if(!code.trim())return;openRun(code,last.lang,'the converted code')};
+$('runMine').onclick=()=>{
+  const code=$('src').value;if(!code.trim()){needs([$('src')],'Paste your code or import a file first, then press Run.');return}
+  const f=$('from').value;openRun(code,f==='auto'?guessRunLang(code):f,'your code');
+};
 
 /* ---------- AI ---------- */
 let whyReady=false;
-async function ask(prompt,lang,src){
+async function ask(prompt,lang,src,isConv){
   abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
-  $('stage').hidden=true;outLang=lang;out.value='';status('AI is writing…');$('whyAsk').hidden=true;whyReady=false;$('why').hidden=true;$('why').replaceChildren();
+  $('runAsk').hidden=true;outLang=lang;out.value='';status('AI is writing…');$('whyAsk').hidden=true;whyReady=false;$('why').hidden=true;$('why').replaceChildren();
   try{
     const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
-    last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);
+    last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);$('runAsk').hidden=!(isConv&&RUNNABLE[lang]&&last.code.trim());
     $('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=false;showExportName();
-    status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!'+(RUNNABLE[lang]?' Press “Run it” to try it.':''));
+    status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!');
   }catch(e){
     if(e&&e.code==='rate_limited')status(e.message||'Too many requests right now. Wait a minute and try again.');
     else if(e&&e.name==='AbortError')status('Stopped.');
@@ -383,7 +431,7 @@ Keep exactly the same behaviour and output. Use the normal style and standard li
 ${FORMAT}
 
 CODE:
-${src}`,to,src);
+${src}`,to,src,true);
 };
 $('improve').onclick=()=>{
   const useResult=$('target').value==='result'&&last.code;
