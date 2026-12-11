@@ -78,6 +78,12 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 @media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
 .box{display:flex;flex-direction:column;gap:10px}
+[hidden]{display:none !important}
+/* "You missed this step" outline */
+.needs{outline:3px solid #2bb673 !important;outline-offset:3px;border-radius:14px;animation:needs 1s ease-in-out 3}
+select.needs,input.needs{border-radius:10px}
+@keyframes needs{50%{outline-color:#7ee2a8;box-shadow:0 0 0 8px rgba(43,182,115,.18)}}
+@media (prefers-reduced-motion:reduce){.needs{animation:none}}
 .filebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
 .filebar button{min-height:34px;padding:0 12px;font-size:14px}
 .hl-wrap.dropping{outline:3px dashed var(--yel);outline-offset:3px}
@@ -350,10 +356,27 @@ async function ask(prompt,lang,src){
   }finally{$('convert').disabled=$('improve').disabled=false;$('stop').hidden=true;abort=null}
 }
 const FORMAT=`Reply with the full code in ONE fenced code block. After the block, write a line starting "NOTES:" with 1-3 short plain sentences for a student about what you changed or anything that works differently in this language. Nothing before the code block.`;
+// Outline every box the user still needs to fill in, until they fill it in.
+function needs(els,msg){
+  document.querySelectorAll('.needs').forEach(x=>x.classList.remove('needs'));
+  els.forEach(el=>{
+    const box=el.id==='src'?el.parentElement:el;
+    void box.offsetWidth;box.classList.add('needs');
+    const done=()=>{box.classList.remove('needs');el.removeEventListener('input',done);el.removeEventListener('change',done)};
+    el.addEventListener('input',done);el.addEventListener('change',done);
+  });
+  status(msg);els[0].focus({preventScroll:true});
+  (els[0].id==='src'?els[0].parentElement:els[0]).scrollIntoView({behavior:'smooth',block:'center'});
+}
 $('convert').onclick=()=>{
-  const src=$('src').value.trim();if(!src){status('Paste some code first.');$('src').focus();return}
-  let to=$('to').value;if(to==='other')to=$('other').value.trim();
-  if(!to){status('Choose the language to convert to.');$('to').focus();return}
+  const src=$('src').value.trim();let to=$('to').value;
+  const miss=[],what=[];
+  if(!to){miss.push($('to'));what.push('choose the language to convert to (step 1)')}
+  else if(to==='other'){to=$('other').value.trim();if(!to){miss.push($('other'));what.push('type the language you want')}}
+  if(!src){miss.push($('src'));what.push('paste your code or import a file (step 2)')}
+  if(miss.length){needs(miss,'You still need to '+what.join(' and ')+'.');return}
+  if(to===$('from').value){needs([$('to')],'Pick a different language than the one you\'re converting from.');return}
+  document.querySelectorAll('.needs').forEach(x=>x.classList.remove('needs'));
   const from=$('from').value==='auto'?'(detect it)':$('from').value;
   ask(`You are an expert programmer helping a student. Convert this code from ${from} to ${to}.
 Keep exactly the same behaviour and output. Use the normal style and standard library of ${to}. Include everything needed to run it (imports, a main function if the language needs one).${to.startsWith('HTML')?' Make it one complete self-contained HTML document with inline CSS and JS; no external files, no alert/prompt (show things on the page).':''}${to==='JavaScript'?' It will run in a browser sandbox, so print output with console.log and do not use prompt() or Node-only modules.':''}${to==='Python'?' It may run in a browser (Pyodide), so avoid tkinter/pygame unless the original needs them.':''}
@@ -365,7 +388,7 @@ ${src}`,to,src);
 $('improve').onclick=()=>{
   const useResult=$('target').value==='result'&&last.code;
   const code=useResult?last.code:$('src').value.trim();
-  if(!code){status('Paste some code first.');$('src').focus();return}
+  if(!code){needs([$('src')],'Paste your code or import a file first.');return}
   const lang=useResult?last.lang:($('from').value==='auto'?'':$('from').value);
   const req=$('ask').value.trim()||'Make it cleaner, clearer and better overall.';
   ask(`You are an expert programmer helping a student improve their code${lang?` (written in ${lang})`:' (detect the language)'}. Keep it in the same language and keep what it does, unless the request asks for a change.
