@@ -60,6 +60,7 @@ Code Swap page  →  Cloudflare Worker (holds the secret key + rate limits)  →
 - **Rate limits:** each visitor gets **5 AI requests per minute**, and the whole site is capped at **15 per minute**, so the free Gemini quota can't be used up by one person. If someone hits a limit, the site tells them to wait a minute.
 - Code longer than about 30,000 characters is turned away.
 - If Google says Gemini is busy, the proxy waits a moment and tries again, then switches to a lighter Gemini model.
+- **Security checks** run on every change and every day: a scan for leaked keys, GitHub's CodeQL code scan, and checks that the proxy's site lock, rate limits and sandboxed previews are still in place.
 
 ## Built with
 

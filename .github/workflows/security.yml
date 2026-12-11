@@ -1,0 +1,64 @@
+name: Security checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 13 * * *'   # every day (5:17 am Pacific)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Leaked keys scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # scan the whole history, not just the latest commit
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  codeql:
+    name: Code security scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+
+  site:
+    name: Site safety rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check for keys and unsafe settings
+        run: |
+          fail=0
+          # No API keys in the website or worker code
+          if grep -rEn 'AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_-]{30,}|sk-ant-[0-9A-Za-z_-]{20,}' --include='*.html' --include='*.js' --include='*.toml' --include='*.md' .; then
+            echo "::error::Something that looks like an API key is in the code. Delete that key and make a new one."; fail=1; fi
+          # The proxy must only accept the Code Swap site
+          if ! grep -q 'ALLOWED_ORIGINS = "https://ad101101.github.io"' worker/wrangler.toml; then
+            echo "::error::ALLOWED_ORIGINS in worker/wrangler.toml changed. Only https://ad101101.github.io should be allowed."; fail=1; fi
+          # Both rate limits must still be there
+          for n in PER_USER_LIMIT SITE_LIMIT; do
+            if ! grep -q "name = \"$n\"" worker/wrangler.toml; then echo "::error::Rate limit $n is missing from worker/wrangler.toml."; fail=1; fi
+          done
+          # Code previews must stay sandboxed
+          if grep -n 'allow-same-origin' index.html; then
+            echo "::error::An iframe got allow-same-origin. Previews must stay sandboxed."; fail=1; fi
+          # Third-party scripts we load must keep their integrity hashes
+          if grep -n 'highlightjs/cdn-assets' index.html | grep -v 'integrity='; then
+            echo "::error::A highlight.js script lost its integrity hash."; fail=1; fi
+          exit $fail
