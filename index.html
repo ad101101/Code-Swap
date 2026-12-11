@@ -265,13 +265,27 @@ async function runPy(code){
   }catch(e){line(pre,String(e.message||e).split('\n').slice(-6).join('\n'),'err')}
 }
 function runHTML(html){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.title='Preview';f.srcdoc=html;$('stage').hidden=false;$('stage').replaceChildren(f)}
+// The runner page is fixed text. The user's code is sent to it afterwards as a message,
+// so it is never pasted into HTML. It runs inside a sandboxed frame with no access to this page.
+const JS_RUNNER=`<script>
+let id=null;const send=m=>parent.postMessage(Object.assign({id},m),'*');
+const fmt=a=>a.map(x=>{try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' ');
+console.log=console.info=(...a)=>send({t:fmt(a)});console.error=console.warn=(...a)=>send({t:fmt(a),err:1});
+window.onerror=m=>{send({t:String(m),err:1});return true};
+addEventListener('message',e=>{if(e.source!==parent||id!==null||!e.data||typeof e.data.code!=='string')return;
+  id=e.data.id;const s=document.createElement('script');s.textContent=e.data.code;document.documentElement.appendChild(s);
+  setTimeout(()=>send({done:1}),50)});
+<\/script>`;
 function runJS(code){
   const pre=consoleEl();line(pre,'── running ──','sys');
   const id='r'+Math.random().toString(36).slice(2);
-  const onMsg=e=>{if(!e.data||e.data.id!==id)return;if(e.data.done){line(pre,'── finished ──','sys');removeEventListener('message',onMsg)}else line(pre,e.data.t,e.data.err?'err':'')};
+  const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.style.display='none';
+  const onMsg=e=>{
+    if(e.source!==f.contentWindow||e.origin!=='null'||!e.data||e.data.id!==id)return; // only accept our own sandboxed runner
+    if(e.data.done){line(pre,'── finished ──','sys');removeEventListener('message',onMsg)}else line(pre,String(e.data.t),e.data.err?'err':'')};
   addEventListener('message',onMsg);
-  const src=`<script>const send=(t,err)=>parent.postMessage({id:${JSON.stringify(id)},t:String(t),err},'*');const f=a=>a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ');console.log=console.info=(...a)=>send(f(a));console.error=console.warn=(...a)=>send(f(a),1);window.onerror=m=>send(m,1);<\/script><script>try{${code.replace(/<\/script/gi,'<\\/script')}\n}catch(e){send(e,1)}<\/script><script>setTimeout(()=>parent.postMessage({id:${JSON.stringify(id)},done:1},'*'),50)<\/script>`;
-  const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.style.display='none';f.srcdoc=src;pre.after(f);
+  f.onload=()=>f.contentWindow.postMessage({id,code},'*');
+  f.srcdoc=JS_RUNNER;pre.after(f);
 }
 $('run').onclick=()=>{const k=RUNNABLE[last.lang];if(k==='py')runPy(last.code);else if(k==='js')runJS(last.code);else if(k==='html')runHTML(last.code)};
 
