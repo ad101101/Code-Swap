@@ -23,6 +23,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 button:disabled{opacity:.5;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>try{const t=localStorage.getItem('cs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 
@@ -31,11 +32,30 @@ header{padding:28px max(5vw,16px) 8px;color:#fff;display:flex;flex-wrap:wrap;ali
 header h1{font-size:clamp(32px,5vw,48px)}
 header h1 span{color:var(--yel)}
 header p{margin:0;max-width:60ch;color:#dbe8f5}
+.theme{margin-left:auto;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25)}
+.theme button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;font:600 13px/1 system-ui,sans-serif;color:#e8f1fa}
+.theme button:hover{background:rgba(255,255,255,.12)}
+.theme button[aria-pressed=true]{background:#fff;color:#10202f}
+.theme button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 </style>
 <header>
   <h1>Code <span>Swap</span></h1>
   <p>Paste your code, pick the language you want, and AI converts it. Then ask the AI to make it better.</p>
+  <div class="theme" role="group" aria-label="Color theme">
+    <button type="button" data-t="auto" title="Match my device">Auto</button>
+    <button type="button" data-t="light">☀️ Light</button>
+    <button type="button" data-t="dark">🌙 Dark</button>
+  </div>
 </header>
+<script>
+(()=>{const root=document.documentElement,btns=document.querySelectorAll('.theme button');
+const show=t=>btns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));
+show(root.dataset.theme||'auto');
+btns.forEach(b=>b.onclick=()=>{const t=b.dataset.t;
+  if(t==='auto')delete root.dataset.theme;else root.dataset.theme=t;
+  try{t==='auto'?localStorage.removeItem('cs-theme'):localStorage.setItem('cs-theme',t)}catch(e){}
+  show(t)});})();
+</script>
 
 <style>
 .wrap{max-width:1400px;margin:auto;padding:16px max(5vw,16px) 40px;display:flex;flex-direction:column;gap:20px}
