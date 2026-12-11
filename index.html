@@ -96,6 +96,10 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
 @media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
 .box{display:flex;flex-direction:column;gap:10px}
 [hidden]{display:none !important}
+/* messages shown inside the converted code box */
+.boxmsg{position:absolute;z-index:3;left:15px;top:15px;right:15px;color:#ffe48a;font:600 14px/1.5 Inter,system-ui,sans-serif;pointer-events:none}
+.boxmsg.over{top:auto;right:auto;bottom:12px;left:12px;max-width:calc(100% - 24px);padding:6px 12px;border-radius:12px;background:rgba(15,34,53,.92);border:1px solid #2a4a6a}
+.hl-wrap.has-msg>#out::placeholder{color:transparent}
 /* "AI is writing…" inside the converted code box */
 .aiwriting{position:absolute;z-index:2;left:15px;top:15px;display:flex;align-items:center;gap:8px;color:#9fd3ff;font:600 14px/1.5 'JetBrains Mono',monospace;pointer-events:none}
 .aiwriting .spark{animation:aiw-pulse 1.2s ease-in-out infinite}
@@ -194,13 +198,12 @@ select.needs,input.needs{border-radius:10px}
     </div>
     <div class="box">
       <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
-      <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea><div class="aiwriting" id="aiWriting" hidden aria-hidden="true"><span class="spark">✨</span><span><span id="aiwText">AI is writing</span><span class="dots"></span></span></div></div>
+      <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea><div class="boxmsg" id="status" role="status" aria-live="polite" hidden></div><div class="aiwriting" id="aiWriting" hidden aria-hidden="true"><span class="spark">✨</span><span><span id="aiwText">AI is writing</span><span class="dots"></span></span></div></div>
       <div class="filebar"><button class="ghost" id="exportBtn" type="button" disabled>💾 Export file</button><span id="exportName"></span></div>
+      <p id="explain"></p>
       <div class="runask" id="runAsk" hidden><p>▶ Want to see how your code runs?</p><button class="go" id="run" type="button">Run it</button></div>
     </div>
   </div>
-  <p class="status" id="status"></p>
-  <p id="explain"></p>
   <div class="row">
     <button class="ghost" id="copy" disabled>Copy converted code</button>
     <button class="ghost" id="useIt" disabled title="Move the converted code into “Your code”">← Use as my code</button>
@@ -254,7 +257,14 @@ $('src').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();e.t
 $('chips').innerHTML=CHIPS.map((c,i)=>`<button class="chip" data-i="${i}">+ ${c}</button>`).join('');
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const a=$('ask'),t=CHIPS[b.dataset.i];a.value=a.value.trim()?a.value.trim().replace(/\.?$/,'. ')+t+'.':t+'.';a.focus()});
 
-const status=t=>$('status').textContent=t;
+// Messages show up inside the converted code box: on top of the empty box, or as a small note over the code.
+let statusTimer=0;
+function status(t){
+  const el=$('status'),wrap=el.parentElement;clearTimeout(statusTimer);
+  el.textContent=t||'';el.hidden=!t;wrap.classList.toggle('has-msg',!!t&&!$('out').value.trim());
+  el.classList.toggle('over',!!$('out').value.trim());
+  if(t&&$('out').value.trim())statusTimer=setTimeout(()=>status(''),6000); // over code: fade out after a few seconds
+}
 /* AI runs on Google Gemini through Code Swap's own proxy (see worker/), which keeps the API key secret and rate-limits visitors. */
 const AI_PROXY_URL='https://code-swap-ai.codeswap.workers.dev';
 async function sample(prompt,{signal,onText}={}){
@@ -275,7 +285,7 @@ async function sample(prompt,{signal,onText}={}){
 }
 
 /* ---------- output views ---------- */
-const out=$('out');out.addEventListener('input',()=>{last.code=out.value;$('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=!out.value.trim();showExportName()});
+const out=$('out');out.addEventListener('input',()=>{if(!$('status').hidden)status('');last.code=out.value;$('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=!out.value.trim();showExportName()});
 out.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();e.target.setRangeText('    ',e.target.selectionStart,e.target.selectionEnd,'end')}});
 $('clear').onclick=()=>{$('src').value='';importedName='';$('src').focus()};
 /* ---------- import / export files ---------- */
