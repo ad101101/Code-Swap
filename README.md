@@ -29,6 +29,7 @@ Besides converting, you can ask the AI to **make your code better**: add comment
 - **Convert between languages**: Python, JavaScript, TypeScript, Java, C, C++, C#, Go, Rust, Swift, Kotlin, Ruby, PHP, Lua, Dart, R, full HTML web pages, and any other language you type in
 - **Automatic language detection**: no need to say what language your code is in
 - **Side-by-side view**: your code on the left, the converted code on the right
+- **Colored code**: keywords, strings, comments and numbers are highlighted in both boxes, even while the AI is writing
 - **Improve with AI**: describe what you want changed, or use one-click buttons like *Fix any bugs* and *Add comments*
 - **Explanations**: a short note after each result says what changed
 - **Run it in your browser**: Python, JavaScript and HTML results can run right on the page
@@ -64,6 +65,7 @@ Code Swap page  →  Cloudflare Worker (holds the secret key + rate limits)  →
 - [Cloudflare Workers](https://workers.cloudflare.com) for the AI proxy and rate limiting
 - [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) for private, cookie-free visitor counts
 - [Pyodide](https://pyodide.org) for running Python in the browser
+- [highlight.js](https://highlightjs.org) for syntax highlighting
 
 ## Author
 

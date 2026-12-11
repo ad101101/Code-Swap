@@ -69,6 +69,26 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .console{position:absolute;inset:0;margin:0;padding:16px;color:#d7f7c8;font:13px/1.55 'JetBrains Mono',monospace;overflow:auto;white-space:pre-wrap}
 .console .err{color:#ff8a80}.console .sys{color:#7fb3e0}
+/* syntax highlighting: a coloured <pre> sits under a see-through textarea */
+.hl-wrap{position:relative;border-radius:14px;background:light-dark(#f6f9fc,#0f1c29);
+  --k:light-dark(#a626a4,#c678dd);--s:light-dark(#50a14f,#98c379);--c:light-dark(#9a9ba3,#7f848e);--n:light-dark(#986801,#d19a66);
+  --f:light-dark(#4078f2,#61afef);--t:light-dark(#c18401,#e5c07b);--a:light-dark(#e45649,#e06c75);--m:light-dark(#0184bc,#56b6c2)}
+.hl-wrap.dark{background:var(--stage);--k:#c678dd;--s:#98c379;--c:#7f848e;--n:#d19a66;--f:#61afef;--t:#e5c07b;--a:#e06c75;--m:#56b6c2}
+.hl{position:absolute;inset:0;margin:0;padding:14px;border:1px solid transparent;border-radius:14px;overflow:hidden;pointer-events:none;font:13px/1.5 'JetBrains Mono',monospace;tab-size:4;white-space:pre;color:var(--ink);display:none}
+.hl-wrap.dark .hl{color:#dce7f2}
+.hl code{font:inherit;padding:0;background:none}
+.hl-on>.hl{display:block}
+.hl-on>.code,.hl-on>#out{color:transparent;background:transparent;caret-color:var(--ink);position:relative}
+.hl-wrap.dark.hl-on>#out{caret-color:#fff}
+.hl-on>.code::selection{background:#ffd43b66;color:transparent}
+.hl .hljs-keyword,.hl .hljs-selector-tag,.hl .hljs-literal,.hl .hljs-doctag{color:var(--k)}
+.hl .hljs-string,.hl .hljs-regexp,.hl .hljs-char,.hl .hljs-template-tag{color:var(--s)}
+.hl .hljs-comment,.hl .hljs-quote{color:var(--c)}
+.hl .hljs-number,.hl .hljs-symbol,.hl .hljs-bullet{color:var(--n)}
+.hl .hljs-title,.hl .hljs-section{color:var(--f)}
+.hl .hljs-type,.hl .hljs-built_in,.hl .hljs-title.class_,.hl .hljs-selector-class{color:var(--t)}
+.hl .hljs-attr,.hl .hljs-attribute,.hl .hljs-variable,.hl .hljs-template-variable,.hl .hljs-name,.hl .hljs-selector-id{color:var(--a)}
+.hl .hljs-meta,.hl .hljs-subst{color:var(--m)}
 #ask{width:100%;min-height:74px;border:1px solid var(--line);border-radius:12px;padding:12px;background:light-dark(#f6f9fc,#0f1c29);resize:vertical;font-size:16px}
 </style>
 <div class="wrap">
@@ -87,11 +107,11 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
   <div class="pair">
     <div class="box">
       <div class="boxhead"><h2><span class="num">2</span>Your code</h2><button class="ghost" id="clear">Clear</button></div>
-      <textarea id="src" class="code" spellcheck="false" aria-label="Your code" placeholder="Paste your code here"></textarea>
+      <div class="hl-wrap"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="src" class="code" spellcheck="false" aria-label="Your code" placeholder="Paste your code here"></textarea></div>
     </div>
     <div class="box">
       <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
-      <textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea>
+      <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea></div>
     </div>
   </div>
   <p class="status" id="status"></p>
@@ -122,6 +142,8 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
 </div>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/languages/dart.min.js" defer></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -162,7 +184,33 @@ async function sample(prompt,{signal,onText}={}){
 const out=$('out');out.addEventListener('input',()=>{last.code=out.value;$('copy').disabled=$('useIt').disabled=!out.value.trim()});
 out.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();e.target.setRangeText('    ',e.target.selectionStart,e.target.selectionEnd,'end')}});
 $('clear').onclick=()=>{$('src').value='';$('src').focus()};
-function setLang(l){$('langTag').textContent=l;$('langTag').hidden=!l;const r=RUNNABLE[l];$('run').hidden=!r;$('run').disabled=!r}
+/* ---------- syntax highlighting ---------- */
+const HL={"Python":"python","JavaScript":"javascript","TypeScript":"typescript","Java":"java","C":"c","C++":"cpp","C#":"csharp","Go":"go","Rust":"rust","Swift":"swift","Kotlin":"kotlin","Ruby":"ruby","PHP":"php","Lua":"lua","Dart":"dart","R":"r","HTML/CSS/JS web page":"xml"};
+let outLang='';const pending=new Set();
+const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+function hlFor(ta){const l=ta===out?(outLang||'auto'):$('from').value;if(l==='auto'||(ta===out&&!HL[l]&&l!=='Scratch-style pseudocode'))return 'auto';return HL[l]||''}
+function paint(ta){
+  const wrap=ta.parentElement,code=wrap.querySelector('code'),v=ta.value;
+  if(!window.hljs||!v||v.length>60000){wrap.classList.remove('hl-on');code.textContent='';return}
+  const lang=hlFor(ta);let html;
+  try{
+    if(lang==='auto'){const subset=Object.values(HL).filter(x=>hljs.getLanguage(x));html=hljs.highlightAuto(v.length>8000?v.slice(0,8000):v,subset).language;html=html?hljs.highlight(v,{language:html,ignoreIllegals:true}).value:esc(v)}
+    else if(lang&&hljs.getLanguage(lang))html=hljs.highlight(v,{language:lang,ignoreIllegals:true}).value;
+    else html=esc(v);
+  }catch(e){html=esc(v)}
+  code.innerHTML=html+'\n\n';wrap.classList.add('hl-on');sync(ta);
+}
+function sync(ta){const pre=ta.parentElement.querySelector('pre');pre.scrollTop=ta.scrollTop;pre.scrollLeft=ta.scrollLeft}
+function schedule(ta){if(pending.has(ta))return;pending.add(ta);requestAnimationFrame(()=>{pending.delete(ta);paint(ta)})}
+{const d=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+ for(const ta of [$('src'),out]){
+  Object.defineProperty(ta,'value',{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,v);schedule(this)}});
+  ta.addEventListener('input',()=>schedule(ta));ta.addEventListener('keydown',()=>schedule(ta));ta.addEventListener('scroll',()=>sync(ta));
+ }}
+$('from').addEventListener('change',()=>schedule($('src')));
+addEventListener('load',()=>{schedule($('src'));schedule(out)});
+
+function setLang(l){outLang=l;$('langTag').textContent=l;$('langTag').hidden=!l;const r=RUNNABLE[l];$('run').hidden=!r;$('run').disabled=!r}
 function clean(t){const m=t.match(/```[^\n]*\n([\s\S]*?)(```|$)/);return(m?m[1]:t).replace(/\s+$/,'')}
 function notes(t){const i=t.lastIndexOf('```');if(i<0||t.indexOf('```')===i)return'';return t.slice(i+3).trim().replace(/^NOTES:\s*/i,'')}
 
@@ -191,7 +239,7 @@ $('run').onclick=()=>{const k=RUNNABLE[last.lang];if(k==='py')runPy(last.code);e
 /* ---------- AI ---------- */
 async function ask(prompt,lang){
   abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
-  $('stage').hidden=true;out.value='';status('AI is writing…');
+  $('stage').hidden=true;outLang=lang;out.value='';status('AI is writing…');
   try{
     const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
     last={code:clean(r.text),lang};out.value=last.code;$('explain').textContent=notes(r.text);setLang(lang);
