@@ -44,9 +44,9 @@ export default {
 
     // ---- Call Gemini and stream the answer straight back ----
     const model = env.GEMINI_MODEL || 'gemini-flash-latest';
-    // Less "thinking" = the code starts appearing much sooner. Code conversion doesn't need deep reasoning.
-    const callGemini = generationConfig => fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+    const backup = env.BACKUP_MODEL || 'gemini-flash-lite-latest';
+    const callGemini = (m, generationConfig) => fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:streamGenerateContent?alt=sse`,
       {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
@@ -54,13 +54,25 @@ export default {
       }
     );
     const base = { maxOutputTokens: 24000 };
-    let upstream = await callGemini({ ...base, thinkingConfig: { thinkingLevel: env.THINKING_LEVEL || 'low' } });
-    // If the chosen model doesn't support that setting, fall back to its defaults.
-    if (upstream.status === 400) upstream = await callGemini(base);
+    // Less "thinking" = the code starts appearing much sooner. Code conversion doesn't need deep reasoning.
+    // If a model doesn't support that setting, ask again with its defaults.
+    const tryModel = async m => {
+      const r = await callGemini(m, { ...base, thinkingConfig: { thinkingLevel: env.THINKING_LEVEL || 'low' } });
+      return r.status === 400 ? callGemini(m, base) : r;
+    };
+    // Google sometimes says a model is busy ("high demand"). Wait a moment and retry,
+    // then switch to the lighter backup model, which is usually less busy.
+    const busy = r => r.status === 503 || r.status === 500 || r.status === 429;
+    let upstream = await tryModel(model);
+    if (busy(upstream)) { await new Promise(res => setTimeout(res, 1500)); upstream = await tryModel(model); }
+    if (busy(upstream) && backup && backup !== model) upstream = await tryModel(backup);
 
     if (!upstream.ok) {
       let msg = `The AI service returned an error (${upstream.status}).`;
       try { msg = (await upstream.json()).error.message || msg; } catch {}
+      if (upstream.status === 503 || upstream.status === 500) {
+        return json(503, { error: 'Google\'s AI is very busy right now. Wait a minute and try again.', retryAfter: 60 }, { 'Retry-After': '60' });
+      }
       if (upstream.status === 429) {
         return json(429, { error: 'The free AI limit is used up for now. Try again later.', retryAfter: 60 }, { 'Retry-After': '60' });
       }

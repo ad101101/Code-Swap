@@ -9,6 +9,8 @@ preview_urls = false
 ALLOWED_ORIGINS = "https://ad101101.github.io"
 # Gemini model to use. "gemini-flash-latest" always points to Google's newest Flash model.
 GEMINI_MODEL = "gemini-flash-latest"
+# Used when the main model is too busy. "gemini-flash-lite-latest" is a lighter, faster Flash model.
+BACKUP_MODEL = "gemini-flash-lite-latest"
 # How much Gemini "thinks" before answering: minimal (fastest), low, medium, high (slowest, smartest).
 THINKING_LEVEL = "low"
 
