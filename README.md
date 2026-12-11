@@ -30,7 +30,7 @@ Besides converting, you can ask the AI to **make your code better**: add comment
 - **Automatic language detection**: no need to say what language your code is in
 - **Side-by-side view**: your code on the left, the converted code on the right
 - **Colored code**: keywords, strings, comments and numbers are highlighted in both boxes, even while the AI is writing
-- **Explain each line**: after you click **Convert code**, an *Explain each line* button appears under the result. It shows why every line of the new code is there, which line of your code it came from, and what's different in the new language
+- **Explain each line**: after converting, click inside the converted code and an *Explain each line* button appears. It shows why every line of the new code is there, which line of your code it came from, and what's different in the new language
 - **Light and dark mode**: pick Auto (matches your device), Light or Dark at the top of the page; your choice is remembered
 - **Improve with AI**: describe what you want changed, or use one-click buttons like *Fix any bugs* and *Add comments*
 - **Explanations**: a short note after each result says what changed

@@ -276,12 +276,13 @@ function runJS(code){
 $('run').onclick=()=>{const k=RUNNABLE[last.lang];if(k==='py')runPy(last.code);else if(k==='js')runJS(last.code);else if(k==='html')runHTML(last.code)};
 
 /* ---------- AI ---------- */
-async function ask(prompt,lang,src,isConvert){
+let whyReady=false;
+async function ask(prompt,lang,src){
   abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
-  $('stage').hidden=true;outLang=lang;out.value='';status('AI is writing…');$('whyAsk').hidden=true;$('why').hidden=true;$('why').replaceChildren();
+  $('stage').hidden=true;outLang=lang;out.value='';status('AI is writing…');$('whyAsk').hidden=true;whyReady=false;$('why').hidden=true;$('why').replaceChildren();
   try{
     const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
-    last={code:clean(r.text),lang,src:src||''};out.value=last.code;if(isConvert&&last.code.trim()){$('whyAsk').hidden=false;$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line'}$('explain').textContent=notes(r.text);setLang(lang);
+    last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);
     $('copy').disabled=$('useIt').disabled=false;
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!'+(RUNNABLE[lang]?' Press “Run it” to try it.':''));
   }catch(e){
@@ -302,7 +303,7 @@ Keep exactly the same behaviour and output. Use the normal style and standard li
 ${FORMAT}
 
 CODE:
-${src}`,to,src,true);
+${src}`,to,src);
 };
 $('improve').onclick=()=>{
   const useResult=$('target').value==='result'&&last.code;
@@ -320,8 +321,10 @@ ${code}`,lang||'',code);
 $('stop').onclick=()=>abort&&abort.abort();
 
 /* ---------- explain each line ---------- */
-// The offer only appears after a conversion made with the Convert code button.
-$('whyNo').onclick=()=>{$('whyAsk').hidden=true};
+$('whyNo').onclick=()=>{$('whyAsk').hidden=true;whyReady=false};
+// The offer only appears once the user clicks into the converted code.
+const offerWhy=()=>{if(whyReady&&last.code.trim()&&!abort){$('whyAsk').hidden=false;whyReady=false}};
+out.addEventListener('click',offerWhy);out.addEventListener('focus',offerWhy);
 function hlSnippet(code,lang){const l=HL[lang];try{if(window.hljs&&l&&hljs.getLanguage(l))return hljs.highlight(code,{language:l,ignoreIllegals:true}).value}catch(e){}return esc(code)}
 function addWhy(item){
   const li=document.createElement('li');
