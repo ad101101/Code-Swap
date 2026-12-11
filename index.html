@@ -260,7 +260,7 @@ const AI_PROXY_URL='https://code-swap-ai.codeswap.workers.dev';
 async function sample(prompt,{signal,onText}={}){
   if(AI_PROXY_URL.includes('YOUR-SUBDOMAIN'))throw new Error('The AI is not connected yet. The site owner needs to add the proxy address.');
   const res=await fetch(AI_PROXY_URL,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});
-  if(!res.ok){let m='The AI service had a problem ('+res.status+').';try{m=(await res.json()).error||m}catch(e){}const err=new Error(m);if(res.status===429)err.code='rate_limited';throw err}
+  if(!res.ok){let m='The AI service had a problem ('+res.status+').';try{m=(await res.json()).error||m}catch(e){}const err=new Error(m);if(res.status===429||res.status===503)err.code='rate_limited';throw err}
   const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
     while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith('data:'))continue;
@@ -424,7 +424,7 @@ async function ask(prompt,lang,src,isConv){
     $('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=false;showExportName();
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!');
   }catch(e){
-    if(e&&e.code==='rate_limited')status(e.message||'Too many requests right now. Wait a minute and try again.');
+    if(e&&e.code==='rate_limited')status(e.message||'Please try again in 1 minute. The server is full.');
     else if(e&&e.name==='AbortError')status('Stopped.');
     else status('Something went wrong: '+((e&&e.message)||e));
     if(e&&e.text)out.value=clean(e.text);
@@ -517,7 +517,7 @@ Output ONLY these JSON lines. No list, no code fences, no other text.`;
     if(!list.children.length){list.hidden=true;status('The AI did not give an explanation. Try again.');btn.disabled=false;btn.textContent='Explain each line';return}
     $('whyAsk').hidden=true;status('Here is why each line is there.');list.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){
-    status(e&&e.code==='rate_limited'?(e.message||'Too many requests right now. Wait a minute and try again.'):'Something went wrong: '+((e&&e.message)||e));
+    status(e&&e.code==='rate_limited'?(e.message||'Please try again in 1 minute. The server is full.'):'Something went wrong: '+((e&&e.message)||e));
     btn.disabled=false;btn.textContent='Explain each line';if(!list.children.length)list.hidden=true;
   }
 };

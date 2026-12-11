@@ -3,6 +3,7 @@
 // and rate-limits each visitor so nobody can burn through the free quota.
 
 const MAX_PROMPT_CHARS = 30000; // about 700 lines of code plus instructions
+const FULL = 'Please try again in 1 minute. The server is full.'; // shown whenever a limit is hit or Google is busy
 
 export default {
   async fetch(request, env) {
@@ -29,11 +30,11 @@ export default {
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     const perUser = await env.PER_USER_LIMIT.limit({ key: ip });
     if (!perUser.success) {
-      return json(429, { error: 'You are going a bit fast. Wait a minute, then try again.', retryAfter: 60 }, { 'Retry-After': '60' });
+      return json(429, { error: FULL, retryAfter: 60 }, { 'Retry-After': '60' });
     }
     const site = await env.SITE_LIMIT.limit({ key: 'all-visitors' });
     if (!site.success) {
-      return json(429, { error: 'Lots of people are using Code Swap right now. Try again in a minute.', retryAfter: 60 }, { 'Retry-After': '60' });
+      return json(429, { error: FULL, retryAfter: 60 }, { 'Retry-After': '60' });
     }
 
     // ---- Check the request ----
@@ -71,10 +72,10 @@ export default {
       let msg = `The AI service returned an error (${upstream.status}).`;
       try { msg = (await upstream.json()).error.message || msg; } catch {}
       if (upstream.status === 503 || upstream.status === 500) {
-        return json(503, { error: 'Google\'s AI is very busy right now. Wait a minute and try again.', retryAfter: 60 }, { 'Retry-After': '60' });
+        return json(503, { error: FULL, retryAfter: 60 }, { 'Retry-After': '60' });
       }
       if (upstream.status === 429) {
-        return json(429, { error: 'The free AI limit is used up for now. Try again later.', retryAfter: 60 }, { 'Retry-After': '60' });
+        return json(429, { error: FULL, retryAfter: 60 }, { 'Retry-After': '60' });
       }
       // Don't pass key-related details on to visitors.
       if (upstream.status === 400 || upstream.status === 403) msg = 'The AI service is not set up correctly. Tell the site owner.';
