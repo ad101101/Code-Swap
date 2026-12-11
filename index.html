@@ -110,6 +110,7 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
 .hl-wrap.dark .hl{color:#dce7f2}
 .hl code{font:inherit;padding:0;background:none}
 .hl-on>.hl{display:block}
+.hl-wrap>textarea{display:block;width:100%}
 .hl-on>.code,.hl-on>#out{color:transparent;background:transparent;caret-color:var(--ink);position:relative}
 .hl-wrap.dark.hl-on>#out{caret-color:#fff}
 .hl-on>.code::selection{background:#ffd43b66;color:transparent}
@@ -144,6 +145,11 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
     <div class="box">
       <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
       <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea></div>
+      <div class="whyask" id="whyAsk" hidden>
+        <p>💡 Want to see why each line of the converted code is there?</p>
+        <button class="go" id="whyBtn">Explain each line</button>
+        <button class="no" id="whyNo">No thanks</button>
+      </div>
     </div>
   </div>
   <p class="status" id="status"></p>
@@ -154,11 +160,6 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
     <button class="ghost" id="useIt" disabled title="Move the converted code into “Your code”">← Use as my code</button>
   </div>
   <div class="stage" id="stage" hidden></div>
-  <div class="whyask" id="whyAsk" hidden>
-    <p>💡 Want to see why each line of the converted code is there?</p>
-    <button class="go" id="whyBtn">Explain each line</button>
-    <button class="no" id="whyNo">No thanks</button>
-  </div>
   <ol class="why" id="why" hidden aria-label="Line-by-line explanation"></ol>
   <p class="note">Running in the browser works for Python, JavaScript and HTML. You can edit the converted code before running or copying it.</p>
 </section>
