@@ -36,6 +36,14 @@ jobs:
           languages: javascript-typescript
           queries: security-extended
       - uses: github/codeql-action/analyze@v3
+        with:
+          output: codeql-results
+      - name: Fail if the code scan found problems
+        run: |
+          n=$(jq '[.runs[].results[]] | length' codeql-results/*.sarif)
+          jq -r '.runs[].results[] | "::warning file=\(.locations[0].physicalLocation.artifactLocation.uri),line=\(.locations[0].physicalLocation.region.startLine)::\(.ruleId): \(.message.text)"' codeql-results/*.sarif
+          echo "Code scan found $n problem(s)."
+          [ "$n" -eq 0 ]
 
   site:
     name: Site safety rules
