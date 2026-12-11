@@ -85,6 +85,18 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
 .tag{font-size:13px;font-weight:600;background:var(--yel);color:#10202f;border-radius:999px;padding:3px 10px}
 .status{font-size:14px;color:var(--soft);min-height:1.5em;margin:0}
 #explain{font-size:15px;margin:0}#explain:empty{display:none}
+.whyask{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;background:light-dark(#fffbea,#2a2a1a)}
+.whyask p{margin:0;flex:1 1 260px;font-weight:600}
+.whyask .no{all:unset;cursor:pointer;color:var(--soft);font-size:14px;text-decoration:underline}
+.why{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.why li{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:light-dark(#f6f9fc,#0f1c29)}
+.why .ln{grid-row:span 3;align-self:start;font:600 12px/1 system-ui,sans-serif;padding:6px 8px;border-radius:8px;background:var(--yel);color:#10202f;white-space:nowrap}
+.why pre{margin:0;padding:8px 10px;border-radius:8px;background:var(--stage);color:#dce7f2;font:13px/1.5 'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-word;
+  --k:#c678dd;--s:#98c379;--c:#7f848e;--n:#d19a66;--f:#61afef;--t:#e5c07b;--a:#e06c75;--m:#56b6c2}
+.why .was{font-size:13px;color:var(--soft)}.why .was code{font:12px 'JetBrains Mono',monospace}
+.why .txt{margin:0;font-size:15px}
+.why pre .hljs-keyword,.why pre .hljs-literal{color:var(--k)}.why pre .hljs-string{color:var(--s)}.why pre .hljs-comment{color:var(--c)}.why pre .hljs-number{color:var(--n)}
+.why pre .hljs-title{color:var(--f)}.why pre .hljs-type,.why pre .hljs-built_in{color:var(--t)}.why pre .hljs-attr,.why pre .hljs-variable,.why pre .hljs-name{color:var(--a)}.why pre .hljs-meta{color:var(--m)}
 .stage{position:relative;height:320px;border-radius:14px;overflow:hidden;background:var(--stage)}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .console{position:absolute;inset:0;margin:0;padding:16px;color:#d7f7c8;font:13px/1.55 'JetBrains Mono',monospace;overflow:auto;white-space:pre-wrap}
@@ -142,6 +154,12 @@ select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(
     <button class="ghost" id="useIt" disabled title="Move the converted code into “Your code”">← Use as my code</button>
   </div>
   <div class="stage" id="stage" hidden></div>
+  <div class="whyask" id="whyAsk" hidden>
+    <p>💡 Want to see why each line of the converted code is there?</p>
+    <button class="go" id="whyBtn">Explain each line</button>
+    <button class="no" id="whyNo">No thanks</button>
+  </div>
+  <ol class="why" id="why" hidden aria-label="Line-by-line explanation"></ol>
   <p class="note">Running in the browser works for Python, JavaScript and HTML. You can edit the converted code before running or copying it.</p>
 </section>
 
@@ -257,12 +275,12 @@ function runJS(code){
 $('run').onclick=()=>{const k=RUNNABLE[last.lang];if(k==='py')runPy(last.code);else if(k==='js')runJS(last.code);else if(k==='html')runHTML(last.code)};
 
 /* ---------- AI ---------- */
-async function ask(prompt,lang){
+async function ask(prompt,lang,src){
   abort=new AbortController();$('convert').disabled=$('improve').disabled=true;$('stop').hidden=false;$('explain').textContent='';
-  $('stage').hidden=true;outLang=lang;out.value='';status('AI is writing…');
+  $('stage').hidden=true;outLang=lang;out.value='';status('AI is writing…');$('whyAsk').hidden=true;$('why').hidden=true;$('why').replaceChildren();
   try{
     const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{out.value=clean(text);out.scrollTop=out.scrollHeight;status(`AI is writing… ${text.length.toLocaleString()} characters`)}});
-    last={code:clean(r.text),lang};out.value=last.code;$('explain').textContent=notes(r.text);setLang(lang);
+    last={code:clean(r.text),lang,src:src||''};out.value=last.code;if(last.code.trim()){$('whyAsk').hidden=false;$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line'}$('explain').textContent=notes(r.text);setLang(lang);
     $('copy').disabled=$('useIt').disabled=false;
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!'+(RUNNABLE[lang]?' Press “Run it” to try it.':''));
   }catch(e){
@@ -283,7 +301,7 @@ Keep exactly the same behaviour and output. Use the normal style and standard li
 ${FORMAT}
 
 CODE:
-${src}`,to);
+${src}`,to,src);
 };
 $('improve').onclick=()=>{
   const useResult=$('target').value==='result'&&last.code;
@@ -296,9 +314,53 @@ REQUEST: ${req}
 ${FORMAT}
 
 CODE:
-${code}`,lang||'');
+${code}`,lang||'',code);
 };
 $('stop').onclick=()=>abort&&abort.abort();
+
+/* ---------- explain each line ---------- */
+$('whyNo').onclick=()=>{$('whyAsk').hidden=true};
+function hlSnippet(code,lang){const l=HL[lang];try{if(window.hljs&&l&&hljs.getLanguage(l))return hljs.highlight(code,{language:l,ignoreIllegals:true}).value}catch(e){}return esc(code)}
+function addWhy(item){
+  const li=document.createElement('li');
+  const ln=document.createElement('span');ln.className='ln';ln.textContent=item.lines?'Line '+item.lines:'•';
+  const pre=document.createElement('pre');pre.innerHTML=hlSnippet(String(item.code||''),last.lang);
+  li.append(ln,pre);
+  if(item.was){const w=document.createElement('div');w.className='was';w.append('From your code: ');const c=document.createElement('code');c.textContent=item.was;w.append(c);li.append(w)}
+  const t=document.createElement('p');t.className='txt';t.textContent=item.why||'';li.append(t);
+  $('why').append(li);
+}
+$('whyBtn').onclick=async()=>{
+  const code=last.code;if(!code.trim())return;
+  const btn=$('whyBtn');btn.disabled=true;btn.textContent='Explaining…';
+  const list=$('why');list.replaceChildren();list.hidden=false;
+  const numbered=code.split('\n').map((l,i)=>(i+1)+': '+l).join('\n');
+  const prompt=`You are a friendly programming teacher. A student's code was converted${last.lang?' into '+last.lang:''}. Explain WHY each line of the new code is there, so the student learns the new language.
+${last.src?'ORIGINAL CODE:\n'+last.src+'\n\n':''}NEW CODE (with line numbers):
+${numbered}
+
+Go through the new code from top to bottom. Group lines that belong together (like a closing brace with what it closes, or blank lines), and skip blank lines and lone braces. For each line or group, output ONE JSON object on its own line, with:
+"lines": the line number or range, like "3" or "5-7"
+"code": the exact code of those lines
+"was": the matching line from the original code, or "" if the line is new (for example, needed by the new language)
+"why": 1-2 short, plain sentences for a beginner saying what it does and why it is written this way in ${last.lang||'this language'}.
+Output ONLY these JSON lines. No list, no code fences, no other text.`;
+  let shown=0;
+  const flush=(text,final)=>{const rows=text.split('\n');if(!final)rows.pop();
+    for(let i=shown;i<rows.length;i++){const r=rows[i].trim().replace(/^```\w*|```$/g,'').replace(/,$/,'');if(!r)continue;
+      try{const o=JSON.parse(r);if(o&&typeof o==='object')addWhy(o)}catch(e){}}
+    shown=rows.length};
+  status('AI is explaining your code…');
+  try{
+    const r=await sample(prompt,{onText:({text})=>flush(text,false)});
+    flush(r.text,true);
+    if(!list.children.length){list.hidden=true;status('The AI did not give an explanation. Try again.');btn.disabled=false;btn.textContent='Explain each line';return}
+    $('whyAsk').hidden=true;status('Here is why each line is there.');list.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    status(e&&e.code==='rate_limited'?(e.message||'Too many requests right now. Wait a minute and try again.'):'Something went wrong: '+((e&&e.message)||e));
+    btn.disabled=false;btn.textContent='Explain each line';if(!list.children.length)list.hidden=true;
+  }
+};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(last.code);status('Code copied.')}catch(e){status('Copy was blocked; select the code and copy it instead.')}};
 $('useIt').onclick=()=>{$('src').value=last.code;if(last.lang&&LANGS.includes(last.lang))$('from').value=last.lang;status('Result moved into “Your code”.');$('src').focus()};
 }
