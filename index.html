@@ -430,7 +430,8 @@ async function ask(prompt,lang,src,isConv){
   const aiw=$('aiWriting');aiw.hidden=false;aiw.classList.remove('streaming');out.parentElement.classList.add('thinking');$('whyAsk').hidden=true;whyReady=false;$('why').hidden=true;$('why').replaceChildren();
   try{
     const r=await sample(prompt,{signal:abort.signal,onText:({text})=>{if(!aiw.classList.contains('streaming')&&clean(text).trim())aiw.classList.add('streaming');out.value=clean(text);out.scrollTop=out.scrollHeight}});
-    last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();$('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);$('runAsk').hidden=!(isConv&&RUNNABLE[lang]&&last.code.trim());
+    last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();if(isConv&&whyReady){$('whyAsk').hidden=false;whyReady=false} // after Convert: ask right away
+    $('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);$('runAsk').hidden=!(isConv&&RUNNABLE[lang]&&last.code.trim());
     $('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=false;showExportName();
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!');
   }catch(e){
@@ -487,7 +488,7 @@ $('stop').onclick=()=>abort&&abort.abort();
 
 /* ---------- explain each line ---------- */
 $('whyNo').onclick=()=>{$('whyAsk').hidden=true;whyReady=false};
-// The offer only appears once the user clicks into the converted code.
+// After Make it better, the offer appears once the user clicks into the converted code.
 const offerWhy=()=>{if(whyReady&&last.code.trim()&&!abort){$('whyAsk').hidden=false;whyReady=false}};
 out.addEventListener('click',offerWhy);out.addEventListener('focus',offerWhy);
 function hlSnippet(code,lang){const l=HL[lang];try{if(window.hljs&&l&&hljs.getLanguage(l))return hljs.highlight(code,{language:l,ignoreIllegals:true}).value}catch(e){}return esc(code)}
