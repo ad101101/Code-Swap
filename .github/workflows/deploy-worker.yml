@@ -13,6 +13,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Set up feedback storage
+        # Finds (or creates the first time) a private KV namespace for the Feedback button,
+        # then adds it to wrangler.toml for this deploy only.
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/storage/kv/namespaces"
+          find_id() { curl -fsS -H "Authorization: Bearer $CF_TOKEN" "$api?per_page=100" | jq -r '[.result[] | select(.title == "code-swap-feedback")][0].id // empty'; }
+          id=$(find_id)
+          if [ -z "$id" ]; then
+            curl -fsS -X POST -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+              --data '{"title":"code-swap-feedback"}' "$api" > /dev/null
+            id=$(find_id)
+          fi
+          test -n "$id"
+          printf '\n[[kv_namespaces]]\nbinding = "FEEDBACK"\nid = "%s"\n' "$id" >> worker/wrangler.toml
       - name: Deploy Cloudflare Worker
         uses: cloudflare/wrangler-action@v4
         with:

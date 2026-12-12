@@ -23,6 +23,27 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: okOrigin ? 204 : 403, headers: cors });
     if (request.method !== 'POST') return json(405, { error: 'Use POST.' });
     if (!okOrigin) return json(403, { error: 'This AI service only works from the Code Swap website.' });
+
+    // ---- Feedback from the site's Feedback button (saved privately in Cloudflare KV) ----
+    if (new URL(request.url).pathname === '/feedback') {
+      if (!env.FEEDBACK) return json(500, { error: 'Feedback is not set up yet.' });
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const ok = await env.PER_USER_LIMIT.limit({ key: 'feedback:' + ip });
+      if (!ok.success) return json(429, { error: 'Thanks! You just sent feedback. Please wait a minute before sending more.' });
+      let body;
+      try { body = await request.json(); } catch { return json(400, { error: 'Bad request.' }); }
+      const text = String(body.message || '').trim().slice(0, 2000);
+      if (!text) return json(400, { error: 'Please write some feedback first.' });
+      const rating = ['😍', '🙂', '😐', '🙁'].includes(body.rating) ? body.rating : '';
+      const contact = String(body.contact || '').trim().slice(0, 200);
+      const when = new Date().toISOString();
+      const key = when + '-' + crypto.randomUUID().slice(0, 8);
+      // No IP address is stored, only what the visitor typed, the time and their country.
+      await env.FEEDBACK.put(key, JSON.stringify({ when, rating, message: text, contact, country: request.cf?.country || '' }),
+        { metadata: { rating, preview: text.slice(0, 80) } });
+      return json(200, { ok: true });
+    }
+
     if (!env.GEMINI_API_KEY) return json(500, { error: 'The server is missing its Gemini API key.' });
 
     // ---- Rate limiting ----

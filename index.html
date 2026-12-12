@@ -145,19 +145,33 @@ select.needs,input.needs{border-radius:10px}
 .why pre .hljs-title{color:var(--f)}.why pre .hljs-type,.why pre .hljs-built_in{color:var(--t)}.why pre .hljs-attr,.why pre .hljs-variable,.why pre .hljs-name{color:var(--a)}.why pre .hljs-meta{color:var(--m)}
 .stage{position:relative;height:min(60vh,520px);border-radius:14px;overflow:hidden;background:var(--stage)}
 /* run window */
-#runWin,#recentWin{width:min(900px,94vw);max-height:92vh;padding:0;border:0;border-radius:18px;background:var(--bench);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.45)}
-#runWin::backdrop,#recentWin::backdrop{background:rgba(8,18,30,.6)}
-#runWin .rw-head,#recentWin .rw-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
-#runWin h2,#recentWin h2{margin:0;font-size:20px;flex:1}
-#runWin .rw-body,#recentWin .rw-body{padding:16px 18px}
-#runWin .rw-foot,#recentWin .rw-foot{display:flex;gap:10px;justify-content:flex-end;padding:0 18px 16px}
-#runWin .x,#recentWin .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;font-size:22px;line-height:1}
-#runWin .x:hover,#recentWin .x:hover{background:light-dark(#eaf1f8,#213850)}
-#runWin .x:focus-visible,#recentWin .x:focus-visible{outline:2px solid var(--yel)}
+#runWin,#recentWin,#fbWin{width:min(900px,94vw);max-height:92vh;padding:0;border:0;border-radius:18px;background:var(--bench);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+#runWin::backdrop,#recentWin::backdrop,#fbWin::backdrop{background:rgba(8,18,30,.6)}
+#runWin .rw-head,#recentWin .rw-head,#fbWin .rw-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+#runWin h2,#recentWin h2,#fbWin h2{margin:0;font-size:20px;flex:1}
+#runWin .rw-body,#recentWin .rw-body,#fbWin .rw-body{padding:16px 18px}
+#runWin .rw-foot,#recentWin .rw-foot,#fbWin .rw-foot{display:flex;gap:10px;justify-content:flex-end;padding:0 18px 16px}
+#runWin .x,#recentWin .x,#fbWin .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;font-size:22px;line-height:1}
+#runWin .x:hover,#recentWin .x:hover,#fbWin .x:hover{background:light-dark(#eaf1f8,#213850)}
+#runWin .x:focus-visible,#recentWin .x:focus-visible,#fbWin .x:focus-visible{outline:2px solid var(--yel)}
 .stage.game{display:flex;flex-direction:column;background:#000}
 .stage.game canvas{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated;outline:none;background:#000}
 .stage.game pre.console{position:static;inset:auto;flex:0 0 auto;height:96px;margin:0;border-top:1px solid #22324a}
 .stage .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#dce7f2;font-size:16px}
+.site-foot{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin:22px auto 30px;color:#dbe8f5;font-size:14px}
+.site-foot button{min-height:38px;padding:0 16px;font-size:15px;background:#fff;color:#10202f;border-color:transparent}
+.site-foot button:hover{background:var(--yel)}
+#fbWin{width:min(560px,94vw)}
+.fb-rate{display:flex;gap:8px;margin:4px 0 14px}
+.fb-rate button{all:unset;cursor:pointer;font-size:26px;line-height:1;padding:8px 10px;border-radius:12px;border:2px solid transparent;filter:grayscale(.6);opacity:.75}
+.fb-rate button[aria-pressed=true]{border-color:var(--yel);filter:none;opacity:1;background:light-dark(#fff8db,#2a2a1a)}
+.fb-rate button:hover{filter:none;opacity:1}
+.fb-rate button:focus-visible{outline:2px solid var(--yel)}
+#fbWin label{display:block;font-weight:600;margin:0 0 6px}
+#fbWin textarea,#fbWin input{width:100%;box-sizing:border-box;font:15px/1.5 Inter,system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:light-dark(#f6f9fc,#0f1c29);color:var(--ink)}
+#fbWin textarea{min-height:120px;resize:vertical;margin-bottom:14px}
+#fbMsg{margin:10px 0 0;font-weight:600}
+#fbMsg.err{color:#e05252}
 .recent{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:min(60vh,520px);overflow:auto}
 .recent li{display:flex;gap:10px;align-items:stretch}
 .recent .open{all:unset;cursor:pointer;flex:1;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:light-dark(#f6f9fc,#0f1c29)}
@@ -252,6 +266,27 @@ select.needs,input.needs{border-radius:10px}
   <p class="note" id="aiNote"></p>
 </section>
 </div>
+
+<footer class="site-foot"><button class="ghost" id="fbBtn" type="button">💬 Feedback</button><span>Ideas, bugs, or something confusing? Tell me!</span></footer>
+
+<dialog id="fbWin" aria-labelledby="fbTitle">
+  <div class="rw-head"><h2 id="fbTitle">💬 Send feedback</h2><button class="x" id="fbClose" type="button" aria-label="Close">✕</button></div>
+  <form class="rw-body" id="fbForm">
+    <label>How do you like Code Swap?</label>
+    <div class="fb-rate" role="group" aria-label="Rating">
+      <button type="button" data-r="😍" aria-pressed="false" title="Love it">😍</button>
+      <button type="button" data-r="🙂" aria-pressed="false" title="It's good">🙂</button>
+      <button type="button" data-r="😐" aria-pressed="false" title="It's okay">😐</button>
+      <button type="button" data-r="🙁" aria-pressed="false" title="Not great">🙁</button>
+    </div>
+    <label for="fbText">Your feedback</label>
+    <textarea id="fbText" maxlength="2000" placeholder="What did you like? What broke or was confusing? What should be added?"></textarea>
+    <label for="fbContact">Email or username <span style="font-weight:400;color:var(--soft)">(optional, only if you want a reply)</span></label>
+    <input id="fbContact" maxlength="200" autocomplete="email">
+    <p id="fbMsg" role="status" aria-live="polite"></p>
+  </form>
+  <div class="rw-foot"><button class="ghost" id="fbCancel" type="button">Cancel</button><button class="go" id="fbSend" type="submit" form="fbForm">Send feedback</button></div>
+</dialog>
 
 <dialog id="recentWin" aria-labelledby="recentTitle">
   <div class="rw-head"><h2 id="recentTitle">🕘 Recent conversions</h2><button class="x" id="recentClose" type="button" aria-label="Close">✕</button></div>
@@ -363,6 +398,29 @@ $('recentClear').onclick=()=>{
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Really clear all?';setTimeout(()=>{b.dataset.sure='';b.textContent='Clear all'},4000);return}
   b.dataset.sure='';b.textContent='Clear all';storeRecent([]);showRecent();
 };
+
+/* ---------- feedback ---------- */
+{let rating='';
+ const rateBtns=document.querySelectorAll('.fb-rate button');
+ rateBtns.forEach(b=>b.onclick=()=>{rating=rating===b.dataset.r?'':b.dataset.r;rateBtns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.r===rating)))});
+ const msg=(t,err)=>{$('fbMsg').textContent=t;$('fbMsg').className=err?'err':''};
+ $('fbBtn').onclick=()=>{msg('');$('fbSend').disabled=false;$('fbSend').textContent='Send feedback';$('fbWin').showModal();$('fbText').focus()};
+ const close=()=>$('fbWin').close();
+ $('fbClose').onclick=close;$('fbText').addEventListener('input',()=>{if($('fbMsg').className==='err')msg('')});$('fbCancel').onclick=close;
+ $('fbWin').addEventListener('click',e=>{if(e.target===$('fbWin'))close()});
+ $('fbForm').onsubmit=async e=>{
+  e.preventDefault();
+  const message=$('fbText').value.trim();
+  if(!message){msg('Please write some feedback first.',true);$('fbText').focus();return}
+  $('fbSend').disabled=true;$('fbSend').textContent='Sending…';msg('');
+  try{
+    const res=await fetch(AI_PROXY_URL+'/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message,rating,contact:$('fbContact').value.trim()})});
+    let data={};try{data=await res.json()}catch(_){}
+    if(!res.ok)throw new Error(data.error||'Something went wrong. Please try again.');
+    msg('Thank you! Your feedback was sent. 🙏');$('fbText').value='';$('fbContact').value='';rating='';rateBtns.forEach(x=>x.setAttribute('aria-pressed','false'));
+    $('fbSend').textContent='Sent ✓';setTimeout(()=>{if($('fbWin').open)close()},1800);
+  }catch(err){msg(err.message||'Could not send. Check your internet and try again.',true);$('fbSend').disabled=false;$('fbSend').textContent='Send feedback'}
+ };}
 
 /* ---------- example code ---------- */
 const EXAMPLES=[
