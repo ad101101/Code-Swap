@@ -145,19 +145,29 @@ select.needs,input.needs{border-radius:10px}
 .why pre .hljs-title{color:var(--f)}.why pre .hljs-type,.why pre .hljs-built_in{color:var(--t)}.why pre .hljs-attr,.why pre .hljs-variable,.why pre .hljs-name{color:var(--a)}.why pre .hljs-meta{color:var(--m)}
 .stage{position:relative;height:min(60vh,520px);border-radius:14px;overflow:hidden;background:var(--stage)}
 /* run window */
-#runWin{width:min(900px,94vw);max-height:92vh;padding:0;border:0;border-radius:18px;background:var(--bench);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.45)}
-#runWin::backdrop{background:rgba(8,18,30,.6)}
-#runWin .rw-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
-#runWin h2{margin:0;font-size:20px;flex:1}
-#runWin .rw-body{padding:16px 18px}
-#runWin .rw-foot{display:flex;gap:10px;justify-content:flex-end;padding:0 18px 16px}
-#runWin .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;font-size:22px;line-height:1}
-#runWin .x:hover{background:light-dark(#eaf1f8,#213850)}
-#runWin .x:focus-visible{outline:2px solid var(--yel)}
+#runWin,#recentWin{width:min(900px,94vw);max-height:92vh;padding:0;border:0;border-radius:18px;background:var(--bench);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+#runWin::backdrop,#recentWin::backdrop{background:rgba(8,18,30,.6)}
+#runWin .rw-head,#recentWin .rw-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+#runWin h2,#recentWin h2{margin:0;font-size:20px;flex:1}
+#runWin .rw-body,#recentWin .rw-body{padding:16px 18px}
+#runWin .rw-foot,#recentWin .rw-foot{display:flex;gap:10px;justify-content:flex-end;padding:0 18px 16px}
+#runWin .x,#recentWin .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;font-size:22px;line-height:1}
+#runWin .x:hover,#recentWin .x:hover{background:light-dark(#eaf1f8,#213850)}
+#runWin .x:focus-visible,#recentWin .x:focus-visible{outline:2px solid var(--yel)}
 .stage.game{display:flex;flex-direction:column;background:#000}
 .stage.game canvas{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated;outline:none;background:#000}
 .stage.game pre.console{position:static;inset:auto;flex:0 0 auto;height:96px;margin:0;border-top:1px solid #22324a}
 .stage .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#dce7f2;font-size:16px}
+.recent{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:min(60vh,520px);overflow:auto}
+.recent li{display:flex;gap:10px;align-items:stretch}
+.recent .open{all:unset;cursor:pointer;flex:1;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:light-dark(#f6f9fc,#0f1c29)}
+.recent .open:hover,.recent .open:focus-visible{border-color:var(--yel)}
+.recent .top{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.recent .when{font-weight:500;color:var(--soft);font-size:13px;white-space:nowrap}
+.recent code{display:block;margin-top:4px;font:12px/1.4 'JetBrains Mono',monospace;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent .del{all:unset;cursor:pointer;padding:0 12px;border-radius:12px;color:var(--soft);font-size:18px}
+.recent .del:hover,.recent .del:focus-visible{background:light-dark(#fde8e8,#3a1d1d);color:#e05252}
+.recent-empty{margin:0;color:var(--soft)}
 .runask{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border:1px dashed var(--line);border-radius:14px;background:light-dark(#eefaf3,#16301f)}
 .runask p{margin:0;flex:1 1 200px;font-weight:600}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
@@ -207,7 +217,7 @@ select.needs,input.needs{border-radius:10px}
       <div class="examples" id="examples"><span class="lbl">Want to see some example code?</span></div>
     </div>
     <div class="box">
-      <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><span class="tag" id="langTag" hidden></span></div>
+      <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><div style="display:flex;gap:8px;align-items:center"><span class="tag" id="langTag" hidden></span><button class="ghost" id="recentBtn" type="button">🕘 Recent</button></div></div>
       <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea><div class="boxmsg" id="status" role="status" aria-live="polite" hidden></div><div class="aiwriting" id="aiWriting" hidden aria-hidden="true"><span class="spark">✨</span><span><span id="aiwText">AI is writing</span><span class="dots"></span></span></div></div>
       <div class="filebar"><button class="ghost" id="exportBtn" type="button" disabled>💾 Export file</button><span id="exportName"></span></div>
       <p id="explain"></p>
@@ -243,6 +253,11 @@ select.needs,input.needs{border-radius:10px}
 </section>
 </div>
 
+<dialog id="recentWin" aria-labelledby="recentTitle">
+  <div class="rw-head"><h2 id="recentTitle">🕘 Recent conversions</h2><button class="x" id="recentClose" type="button" aria-label="Close">✕</button></div>
+  <div class="rw-body"><ol class="recent" id="recentList"></ol><p class="note" style="margin:10px 0 0">Your last 10 conversions are saved only in this browser. Click one to bring it back.</p></div>
+  <div class="rw-foot"><button class="ghost" id="recentClear" type="button">Clear all</button><button class="go" id="recentDone" type="button">Close</button></div>
+</dialog>
 <dialog id="runWin" aria-labelledby="rwTitle">
   <div class="rw-head"><h2 id="rwTitle">Running your code</h2><button class="x" id="rwClose" type="button" aria-label="Close">✕</button></div>
   <div class="rw-body"><div class="stage" id="stage"></div><p class="note" id="rwNote" style="margin:10px 0 0"></p></div>
@@ -298,6 +313,55 @@ async function sample(prompt,{signal,onText}={}){
 const out=$('out');out.addEventListener('input',()=>{if(!$('status').hidden)status('');last.code=out.value;$('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=!out.value.trim();showExportName()});
 out.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();e.target.setRangeText('    ',e.target.selectionStart,e.target.selectionEnd,'end')}});
 $('clear').onclick=()=>{$('src').value='';importedName='';$('src').focus()};
+/* ---------- recent conversions (saved only in this browser) ---------- */
+const RECENT_KEY='cs-recent';
+function loadRecent(){try{const a=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function storeRecent(a){try{localStorage.setItem(RECENT_KEY,JSON.stringify(a))}catch(e){}}
+function saveRecent(item){
+  if((item.src.length+item.out.length)>150000)return; // very big code isn't saved
+  const a=loadRecent().filter(x=>!(x.src===item.src&&x.out===item.out));
+  a.unshift({...item,t:Date.now()});storeRecent(a.slice(0,10));
+}
+function ago(t){const m=Math.round((Date.now()-t)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
+function showRecent(){
+  const list=$('recentList'),a=loadRecent();list.replaceChildren();
+  $('recentClear').hidden=!a.length;
+  if(!a.length){const p=document.createElement('p');p.className='recent-empty';p.textContent='No conversions yet. Convert some code and it will show up here.';list.append(p);return}
+  a.forEach((x,i)=>{
+    const li=document.createElement('li'),b=document.createElement('button');b.className='open';b.type='button';
+    const top=document.createElement('div');top.className='top';
+    const title=document.createElement('span');
+    title.textContent=x.kind==='improve'?'✨ Improved '+(x.to||'code'):(x.from==='auto'?'Auto-detected':x.from)+' → '+x.to;
+    const when=document.createElement('span');when.className='when';when.textContent=ago(x.t);top.append(title,when);
+    const c=document.createElement('code');c.textContent=(x.src||x.out).split('\n').find(l=>l.trim())||'';
+    b.append(top,c);b.onclick=()=>restoreRecent(x);
+    const del=document.createElement('button');del.className='del';del.type='button';del.textContent='🗑';del.title='Delete';del.setAttribute('aria-label','Delete this one');
+    del.onclick=()=>{const all=loadRecent();all.splice(i,1);storeRecent(all);showRecent()};
+    li.append(b,del);list.append(li);
+  });
+}
+function restoreRecent(x){
+  $('src').value=x.src;
+  if([...$('from').options].some(o=>o.value===x.from))$('from').value=x.from;
+  if([...$('to').options].some(o=>o.value===x.to)){$('to').value=x.to;$('other').hidden=true}
+  else if(x.to){$('to').value='other';$('other').hidden=false;$('other').value=x.to}
+  $('from').dispatchEvent(new Event('change'));
+  last={code:x.out,lang:x.to,src:x.src};out.value=x.out;setLang(x.to);
+  $('explain').textContent=x.notes||'';
+  $('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=!x.out.trim();showExportName();
+  $('whyAsk').hidden=true;$('why').hidden=true;$('why').replaceChildren();$('runAsk').hidden=!(RUNNABLE[x.to]&&x.out.trim());
+  document.querySelectorAll('.needs').forEach(n=>n.classList.remove('needs'));
+  $('recentWin').close();status('Brought back your '+(x.kind==='improve'?'improved code':'conversion')+' from '+ago(x.t)+'.');
+}
+$('recentBtn').onclick=()=>{showRecent();$('recentWin').showModal()};
+$('recentClose').onclick=$('recentDone').onclick=()=>$('recentWin').close();
+$('recentWin').addEventListener('click',e=>{if(e.target===$('recentWin'))$('recentWin').close()});
+$('recentClear').onclick=()=>{
+  const b=$('recentClear');
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Really clear all?';setTimeout(()=>{b.dataset.sure='';b.textContent='Clear all'},4000);return}
+  b.dataset.sure='';b.textContent='Clear all';storeRecent([]);showRecent();
+};
+
 /* ---------- example code ---------- */
 const EXAMPLES=[
  {label:'🔢 FizzBuzz',lang:'Python',name:'fizzbuzz',code:`# Print 1 to 20, but say Fizz for multiples of 3,
@@ -680,6 +744,7 @@ async function ask(prompt,lang,src,isConv){
     last={code:clean(r.text),lang,src:src||''};out.value=last.code;whyReady=!!last.code.trim();if(isConv&&whyReady){$('whyAsk').hidden=false;whyReady=false} // after Convert: ask right away
     $('whyBtn').disabled=false;$('whyBtn').textContent='Explain each line';$('explain').textContent=notes(r.text);setLang(lang);$('runAsk').hidden=!(isConv&&RUNNABLE[lang]&&last.code.trim());
     $('copy').disabled=$('useIt').disabled=$('exportBtn').disabled=false;showExportName();
+    if(last.code.trim())saveRecent({kind:isConv?'convert':'improve',from:$('from').value,to:lang,src:src||'',out:last.code,notes:$('explain').textContent});
     status(r.truncated?'The answer was cut short, so some code may be missing. Try a smaller piece of code.':'Done!');
   }catch(e){
     if(e&&e.code==='rate_limited')status(e.message||'Please try again in 1 minute. The server is full.');
