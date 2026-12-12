@@ -1,0 +1,51 @@
+name: Collect feedback
+
+# Started by the owner's scheduled Claude check. Reads feedback that hasn't been
+# delivered yet from Cloudflare KV, prints it ENCRYPTED (this repo's logs are public),
+# then marks it as delivered. Only the matching private key can read it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect and encrypt new feedback
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/storage/kv/namespaces"
+          auth="Authorization: Bearer $CF_TOKEN"
+          ns=$(curl -fsS -H "$auth" "$api?per_page=100" | jq -r '[.result[] | select(.title == "code-swap-feedback")][0].id // empty')
+          if [ -z "$ns" ]; then echo "NEW_FEEDBACK_COUNT 0"; exit 0; fi
+          keys=$(curl -fsS -H "$auth" "$api/$ns/keys?limit=1000" | jq -r '.result[] | select((.metadata.seen // false) | not) | .name')
+          n=$(printf '%s' "$keys" | grep -c . || true)
+          echo "NEW_FEEDBACK_COUNT $n"
+          [ "$n" -gt 0 ] || exit 0
+          : > batch.jsonl
+          for k in $keys; do
+            ek=$(jq -rn --arg k "$k" '$k|@uri')
+            curl -fsS -H "$auth" "$api/$ns/values/$ek" | jq -c --arg k "$k" '. + {key: $k}' >> batch.jsonl
+          done
+          # Encrypt: a random one-time password, sealed with the public key in this repo.
+          openssl rand -hex 32 > pass.txt
+          sealed=$(openssl pkeyutl -encrypt -pubin -inkey .github/feedback-public-key.pem \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in pass.txt | base64 -w0)
+          data=$(openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:pass.txt -in batch.jsonl | base64 -w0)
+          rm -f pass.txt
+          echo "FEEDBACK_SEALED_KEY $sealed"
+          echo "FEEDBACK_DATA $data"
+          rm -f batch.jsonl
+          # Mark each one as delivered so it isn't sent twice.
+          for k in $keys; do
+            ek=$(jq -rn --arg k "$k" '$k|@uri')
+            v=$(curl -fsS -H "$auth" "$api/$ns/values/$ek")
+            meta=$(jq -c '{rating, preview: (.message[0:80]), seen: true}' <<<"$v")
+            curl -fsS -X PUT -H "$auth" --form-string "value=$v" --form-string "metadata=$meta" "$api/$ns/values/$ek" > /dev/null
+          done
