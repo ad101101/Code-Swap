@@ -31,6 +31,7 @@ Besides converting, you can ask the AI to **make your code better**: add comment
 - **Side-by-side view**: your code on the left, the converted code on the right
 - **Colored code**: keywords, strings, comments and numbers are highlighted in both boxes, even while the AI is writing
 - **Missed-step hints**: if you click *Convert code* without picking a language or adding code, the box you skipped gets a glowing green outline until you fill it in
+- **Example code**: one-click examples under *Your code* (FizzBuzz, a grade calculator, a shopping list, a Pygame game and a Java class) so you can try Code Swap right away
 - **Import and export files**: click *Import file* or drag a code file onto *Your code* (the language is picked from the file ending), and click *Export file* to download the converted code with the right ending, like `.py` or `.java`
 - **Explain each line**: when a conversion finishes, Code Swap asks if you want the AI to explain the new code. Click *Explain each line* to see why every line is there, which line of your code it came from, and what's different in the new language
 - **Light and dark mode**: pick Auto (matches your device), Light or Dark at the top of the page; your choice is remembered
