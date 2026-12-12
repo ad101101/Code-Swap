@@ -70,3 +70,16 @@ jobs:
           if grep -n 'highlightjs/cdn-assets' index.html | grep -v 'integrity='; then
             echo "::error::A highlight.js script lost its integrity hash."; fail=1; fi
           exit $fail
+      - name: Check integrity hashes match the files on the CDN
+        run: |
+          fail=0
+          # Every outside script with a src is downloaded, and its real sha384 is compared with the hash in index.html.
+          while read -r tag; do
+            src=$(sed -nE 's/.*src="([^"]+)".*/\1/p' <<<"$tag")
+            want=$(sed -nE 's/.*integrity="([^"]+)".*/\1/p' <<<"$tag")
+            got="sha384-$(curl -fsSL "$src" | openssl dgst -sha384 -binary | base64 -w0)"
+            echo "$src -> $got"
+            if [ -n "$want" ] && [ "$want" != "$got" ]; then
+              echo "::error::Integrity hash for $src does not match the file on the CDN."; fail=1; fi
+          done < <(grep -oE '<script [^>]*src="https://cdn\.jsdelivr\.net/[^"]+"[^>]*>' index.html)
+          exit $fail
