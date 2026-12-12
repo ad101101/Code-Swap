@@ -67,8 +67,8 @@ jobs:
           if grep -n 'allow-same-origin' index.html; then
             echo "::error::An iframe got allow-same-origin. Previews must stay sandboxed."; fail=1; fi
           # Third-party scripts we load must keep their integrity hashes
-          if grep -n 'highlightjs/cdn-assets' index.html | grep -v 'integrity='; then
-            echo "::error::A highlight.js script lost its integrity hash."; fail=1; fi
+          if grep -n 'src="https://cdn.jsdelivr.net/' index.html | grep -v 'integrity='; then
+            echo "::error::A jsdelivr script (highlight.js or Pyodide) is missing its integrity hash."; fail=1; fi
           exit $fail
       - name: Check integrity hashes match the files on the CDN
         run: |
