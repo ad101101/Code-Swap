@@ -217,7 +217,7 @@ select.needs,input.needs{border-radius:10px}
       <div class="examples" id="examples"><span class="lbl">Want to see some example code?</span></div>
     </div>
     <div class="box">
-      <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><div style="display:flex;gap:8px;align-items:center"><span class="tag" id="langTag" hidden></span><button class="ghost" id="recentBtn" type="button">🕘 Recent</button></div></div>
+      <div class="boxhead"><h2><span class="num">3</span>Converted code</h2><div style="display:flex;gap:8px;align-items:center"><span class="tag" id="langTag" hidden></span><button class="ghost" id="recentBtn" type="button">Recent (0)</button></div></div>
       <div class="hl-wrap dark"><pre class="hl" aria-hidden="true"><code></code></pre><textarea id="out" class="code" spellcheck="false" aria-label="Converted code" placeholder="Your converted code shows up here"></textarea><div class="boxmsg" id="status" role="status" aria-live="polite" hidden></div><div class="aiwriting" id="aiWriting" hidden aria-hidden="true"><span class="spark">✨</span><span><span id="aiwText">AI is writing</span><span class="dots"></span></span></div></div>
       <div class="filebar"><button class="ghost" id="exportBtn" type="button" disabled>💾 Export file</button><span id="exportName"></span></div>
       <p id="explain"></p>
@@ -316,7 +316,8 @@ $('clear').onclick=()=>{$('src').value='';importedName='';$('src').focus()};
 /* ---------- recent conversions (saved only in this browser) ---------- */
 const RECENT_KEY='cs-recent';
 function loadRecent(){try{const a=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
-function storeRecent(a){try{localStorage.setItem(RECENT_KEY,JSON.stringify(a))}catch(e){}}
+function storeRecent(a){try{localStorage.setItem(RECENT_KEY,JSON.stringify(a))}catch(e){}countRecent()}
+function countRecent(){$('recentBtn').textContent='Recent ('+loadRecent().length+')'}
 function saveRecent(item){
   if((item.src.length+item.out.length)>150000)return; // very big code isn't saved
   const a=loadRecent().filter(x=>!(x.src===item.src&&x.out===item.out));
@@ -353,6 +354,7 @@ function restoreRecent(x){
   document.querySelectorAll('.needs').forEach(n=>n.classList.remove('needs'));
   $('recentWin').close();status('Brought back your '+(x.kind==='improve'?'improved code':'conversion')+' from '+ago(x.t)+'.');
 }
+countRecent();
 $('recentBtn').onclick=()=>{showRecent();$('recentWin').showModal()};
 $('recentClose').onclick=$('recentDone').onclick=()=>$('recentWin').close();
 $('recentWin').addEventListener('click',e=>{if(e.target===$('recentWin'))$('recentWin').close()});
