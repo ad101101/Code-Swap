@@ -148,6 +148,9 @@ select.needs,input.needs{border-radius:10px}
 #runWin .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;font-size:22px;line-height:1}
 #runWin .x:hover{background:light-dark(#eaf1f8,#213850)}
 #runWin .x:focus-visible{outline:2px solid var(--yel)}
+.stage.game{display:flex;flex-direction:column;background:#000}
+.stage.game canvas{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated;outline:none;background:#000}
+.stage.game pre.console{position:static;inset:auto;flex:0 0 auto;height:96px;margin:0;border-top:1px solid #22324a}
 .stage .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#dce7f2;font-size:16px}
 .runask{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border:1px dashed var(--line);border-radius:14px;background:light-dark(#eefaf3,#16301f)}
 .runask p{margin:0;flex:1 1 200px;font-weight:600}
@@ -214,7 +217,7 @@ select.needs,input.needs{border-radius:10px}
     <button class="no" id="whyNo">No thanks</button>
   </div>
   <ol class="why" id="why" hidden aria-label="Line-by-line explanation"></ol>
-  <p class="note">Running in the browser works for Python, JavaScript and HTML. You can edit the converted code before running or copying it.</p>
+  <p class="note">Running in the browser works for Python (including Pygame games), JavaScript and HTML. You can edit the converted code before running or copying it.</p>
 </section>
 
 <section class="bench" aria-labelledby="h-imp">
@@ -356,17 +359,111 @@ function clean(t){const m=t.match(/```[^\n]*\n([\s\S]*?)(```|$)/);return(m?m[1]:
 function notes(t){const i=t.lastIndexOf('```');if(i<0||t.indexOf('```')===i)return'';return t.slice(i+3).trim().replace(/^NOTES:\s*/i,'')}
 
 /* ---------- running ---------- */
-function consoleEl(){const pre=document.createElement('pre');pre.className='console';$('stage').replaceChildren(pre);return pre}
+function consoleEl(){const pre=document.createElement('pre');pre.className='console';$('stage').classList.remove('game');$('stage').replaceChildren(pre);return pre}
 function line(pre,t,cls){const s=document.createElement('span');if(cls)s.className=cls;s.textContent=t+'\n';pre.append(s);pre.scrollTop=pre.scrollHeight}
-async function runPy(code){
-  const pre=consoleEl();
-  try{
-    if(!py){line(pre,'Loading Python in your browser…','sys');for(let i=0;i<100&&!window.loadPyodide;i++)await new Promise(r=>setTimeout(r,100));if(!window.loadPyodide)throw new Error('Python could not load.');py=await loadPyodide()}
-    py.setStdout({batched:t=>line(pre,t)});py.setStderr({batched:t=>line(pre,t,'err')});py.setStdin({stdin:()=>null});
-    line(pre,'── running ──','sys');await py.runPythonAsync(code);line(pre,'── finished ──','sys');
-  }catch(e){line(pre,String(e.message||e).split('\n').slice(-6).join('\n'),'err')}
+/* Python runs with Pyodide. Pygame games get a canvas, and their game loop is adjusted so it
+   pauses for a moment after each frame is drawn (otherwise an endless game loop would freeze the page). */
+const PY_PREP=`
+import ast, asyncio, inspect, js, os
+os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+def _cs_is_frame(c):
+    f = c.func
+    return isinstance(f, ast.Attribute) and f.attr in ("flip", "update") and (
+        (isinstance(f.value, ast.Attribute) and f.value.attr == "display") or (isinstance(f.value, ast.Name) and f.value.id == "display"))
+def _cs_name(c):
+    f = c.func
+    return f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+def _cs_own(node):
+    for ch in ast.iter_child_nodes(node):
+        if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)): continue
+        yield ch; yield from _cs_own(ch)
+def _cs_asyncify(tree):
+    funcs = {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.FunctionDef):
+            info = funcs.setdefault(n.name, [False, set()])
+            for m in _cs_own(n):
+                if isinstance(m, ast.Call):
+                    if _cs_is_frame(m): info[0] = True
+                    elif _cs_name(m): info[1].add(_cs_name(m))
+    A = {k for k, v in funcs.items() if v[0]}
+    grew = True
+    while grew:
+        grew = False
+        for k, v in funcs.items():
+            if k not in A and v[1] & A: A.add(k); grew = True
+    class T(ast.NodeTransformer):
+        def visit_FunctionDef(self, n):
+            self.generic_visit(n)
+            if n.name not in A: return n
+            a = ast.AsyncFunctionDef(name=n.name, args=n.args, body=n.body, decorator_list=n.decorator_list,
+                                     returns=n.returns, type_comment=n.type_comment, type_params=getattr(n, "type_params", []))
+            return ast.copy_location(a, n)
+        def visit_Expr(self, n):
+            self.generic_visit(n)
+            if isinstance(n.value, ast.Call) and _cs_is_frame(n.value):
+                y = ast.Expr(ast.Await(ast.Call(ast.Name("_cs_frame", ast.Load()), [], [])))
+                return [n, ast.copy_location(y, n)]
+            return n
+        def visit_Call(self, n):
+            self.generic_visit(n)
+            if _cs_name(n) in A and not _cs_is_frame(n):
+                return ast.copy_location(ast.Await(ast.Call(ast.Name("_cs_maybe", ast.Load()), [n], [])), n)
+            return n
+    return ast.fix_missing_locations(T().visit(tree))
+async def _cs_maybe(x):
+    return (await x) if inspect.isawaitable(x) else x
+async def _cs_run_game(src, run_id):
+    async def _cs_frame():
+        await asyncio.sleep(0)
+        if js.csRunId != run_id: raise SystemExit
+    tree = _cs_asyncify(ast.parse(src, "<your code>"))
+    code = compile(tree, "<your code>", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    g = {"__name__": "__main__", "_cs_frame": _cs_frame, "_cs_maybe": _cs_maybe}
+    try:
+        r = eval(code, g)
+        if inspect.iscoroutine(r): await r
+    except SystemExit:
+        pass
+    finally:
+        try:
+            import pygame; pygame.quit()
+        except Exception:
+            pass
+`;
+window.csRunId=0;
+async function loadPy(pre){
+  if(py)return py;
+  line(pre,'Loading Python in your browser…','sys');
+  for(let i=0;i<100&&!window.loadPyodide;i++)await new Promise(r=>setTimeout(r,100));
+  if(!window.loadPyodide)throw new Error('Python could not load.');
+  py=await loadPyodide();py.runPython(PY_PREP);return py;
 }
-function runHTML(html){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.title='Preview';f.srcdoc=html;$('stage').replaceChildren(f)}
+async function runPy(code){
+  const runId=++window.csRunId;
+  const game=/^\s*(import|from)\s+pygame\b/m.test(code);
+  let pre,canvas;
+  if(game){
+    canvas=document.createElement('canvas');canvas.id='canvas';canvas.tabIndex=0;canvas.width=640;canvas.height=480;
+    pre=document.createElement('pre');pre.className='console';
+    $('stage').classList.add('game');$('stage').replaceChildren(canvas,pre);
+  }else{$('stage').classList.remove('game');pre=consoleEl()}
+  try{
+    await loadPy(pre);
+    if(runId!==window.csRunId)return;
+    py.setStdout({batched:t=>line(pre,t)});py.setStderr({batched:t=>line(pre,t,'err')});py.setStdin({stdin:()=>null});
+    if(game){
+      if(!py.loadedPackages['pygame-ce']){line(pre,'Loading Pygame… (only slow the first time)','sys');await py.loadPackage('pygame-ce',{messageCallback:()=>{}})}
+      if(runId!==window.csRunId)return;
+      py.canvas.setCanvas2D(canvas);canvas.focus();
+      $('rwNote').textContent='Click the game, then play with your keyboard and mouse. Closing this window stops the game.';
+      line(pre,'── game running ──','sys');
+      await py.globals.get('_cs_run_game')(code,runId);
+    }else{line(pre,'── running ──','sys');await py.runPythonAsync(code)}
+    if(runId===window.csRunId)line(pre,'── finished ──','sys');
+  }catch(e){if(runId===window.csRunId)line(pre,String(e.message||e).split('\n').slice(-6).join('\n'),'err')}
+}
+function runHTML(html){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.title='Preview';f.srcdoc=html;$('stage').classList.remove('game');$('stage').replaceChildren(f)}
 // The runner page is fixed text. The user's code is sent to it afterwards as a message,
 // so it is never pasted into HTML. It runs inside a sandboxed frame with no access to this page.
 const JS_RUNNER=`<script>
@@ -397,6 +494,7 @@ function guessRunLang(code){ // for "Detect automatically": only the languages w
   return '';
 }
 function startRun(){
+  window.csRunId++; // stops a game that is still running
   const {code,lang}=runJob,k=RUNNABLE[lang];
   $('rwAgain').hidden=!k;
   if(k==='py')runPy(code);else if(k==='js')runJS(code);else if(k==='html')runHTML(code);
@@ -412,7 +510,7 @@ function openRun(code,lang,whose){
   startRun();
 }
 function closeRun(){$('runWin').close()}
-$('runWin').addEventListener('close',()=>{$('stage').replaceChildren();runJob=null}); // stops previews/timers
+$('runWin').addEventListener('close',()=>{window.csRunId++;$('stage').replaceChildren();$('stage').classList.remove('game');runJob=null}); // stops previews/timers
 $('rwClose').onclick=closeRun;$('rwDone').onclick=closeRun;
 $('runWin').addEventListener('click',e=>{if(e.target===$('runWin'))closeRun()}); // click outside the window
 $('rwAgain').onclick=()=>runJob&&startRun();

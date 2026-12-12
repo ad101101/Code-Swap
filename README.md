@@ -36,7 +36,7 @@ Besides converting, you can ask the AI to **make your code better**: add comment
 - **Light and dark mode**: pick Auto (matches your device), Light or Dark at the top of the page; your choice is remembered
 - **Improve with AI**: describe what you want changed, or use one-click buttons like *Fix any bugs* and *Add comments*
 - **Explanations**: a short note after each result says what changed
-- **Run it in your browser**: press *▶ Run my code* under your code, or *Run it* when Code Swap asks "Want to see how your code runs?" after a conversion. The output opens in a pop-up window you can close. Works for Python, JavaScript and HTML
+- **Run it in your browser**: press *▶ Run my code* under your code, or *Run it* when Code Swap asks "Want to see how your code runs?" after a conversion. The output opens in a pop-up window you can close. Works for Python, JavaScript and HTML, and **Pygame games** too: they play right in the window with your keyboard and mouse, no changes to your code needed
 - **Keep going**: send the result back to "Your code" to convert or improve it again
 - **Works on phones**: the layout stacks neatly on small screens
 
